@@ -87,6 +87,7 @@ import {
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
+  InboxIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
@@ -1893,6 +1894,17 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:review",
+    searchTerms: ["review", "board", "inbox", "deliverable", "attention", "queue"],
+    title: gt`Open review board`,
+    icon: <InboxIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/review" });
+    },
+  });
 
   actionItems.push({
     kind: "action",
