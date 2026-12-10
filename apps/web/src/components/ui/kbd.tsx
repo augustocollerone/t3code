@@ -8,15 +8,18 @@ function Kbd({
   ...props
 }: React.ComponentProps<"kbd"> & {
   /** `outline` draws a physical key, so the hint stays distinct inside surrounding text. */
-  variant?: "default" | "outline";
+  variant?: "default" | "outline" | "tv";
 }) {
   return (
     <kbd
       className={cn(
         "pointer-events-none inline-flex h-5 min-w-5 select-none items-center justify-center gap-1 rounded px-1 font-medium font-sans text-muted-foreground text-xs [&_svg:not([class*='size-'])]:size-3",
-        variant === "outline"
+        variant === "outline" || variant === "tv"
           ? "border border-b-2 border-foreground/15 px-1.5"
           : "bg-foreground/[0.07]",
+        // Readable from a sofa next to `tv` buttons.
+        variant === "tv" &&
+          "border-current/30 text-current opacity-80 2xl:h-7 2xl:min-w-7 2xl:text-base",
         className,
       )}
       data-slot="kbd"

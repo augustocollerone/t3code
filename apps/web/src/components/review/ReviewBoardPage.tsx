@@ -7,14 +7,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import * as Option from "effect/Option";
 import { ExternalLinkIcon, InboxIcon } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import { isElectron } from "~/env";
 import { useOpenInSystemBrowser } from "../../browser/useOpenInSystemBrowser";
+import { cn, newMessageId } from "../../lib/utils";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useThreadActions } from "../../hooks/useThreadActions";
-import { newMessageId } from "../../lib/utils";
 import {
   useDelegatedUnderParent,
   useProjects,
@@ -29,17 +29,24 @@ import ChatMarkdown from "../ChatMarkdown";
 import { HtmlRenderFrame } from "../chat/HtmlRenderFrame";
 import { resolveSnoozePresets } from "../Sidebar.snooze";
 import { Button } from "../ui/button";
-import { SidebarInset } from "../ui/sidebar";
+import { Kbd } from "../ui/kbd";
+import { SidebarInset, useSidebar } from "../ui/sidebar";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import {
   decisionsReply,
   mediaMarkdown,
   readDeliverable,
+  type DeliverableMedia,
   type ReviewDeliverable,
 } from "./reviewDeliverable";
 import { orderReviewQueue, type ReviewQueueEntry, type ReviewStatus } from "./reviewQueue";
 
-type Tab = "summary" | "media" | "live" | "decisions" | "message";
+type Tab = "media" | "live" | "decisions" | "message";
+
+/** Sofa-distance type scale; the extra step is for a native 4K viewport. */
+const TITLE = "font-semibold text-4xl leading-tight 2xl:text-5xl min-[2400px]:text-6xl";
+const BODY = "text-xl leading-relaxed 2xl:text-2xl min-[2400px]:text-3xl";
+const META = "text-base 2xl:text-lg min-[2400px]:text-xl";
 
 function lastAssistantText(projection: OrchestrationV2ThreadProjection | null): string | null {
   if (projection === null) return null;
@@ -96,16 +103,30 @@ function useReviewQueue(): ReadonlyArray<ReviewQueueEntry> {
   return orderReviewQueue([...partition.pinnedThreads, ...partition.activeThreads]);
 }
 
+function entryKey(entry: ReviewQueueEntry) {
+  return scopedThreadKey(scopeThreadRef(entry.thread.environmentId, entry.thread.id));
+}
+
 export function ReviewBoardPage() {
   const gt = useGT();
   const queue = useReviewQueue();
+  const projects = useProjects();
+  const sidebar = useSidebar();
+  // The queue rail replaces the thread list here; leaving gives the sidebar back.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- collapses the app sidebar while the board is open and restores it after
+  useEffect(() => {
+    const wasOpen = sidebar.open && !sidebar.isMobile;
+    if (wasOpen) sidebar.setOpen(false);
+    return () => {
+      if (wasOpen) sidebar.setOpen(true);
+    };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- once per visit to the board
+  }, []);
   const [cursor, setCursor] = useState<{ key: string | null; index: number }>({
     key: null,
     index: 0,
   });
-  const keyed = queue.map((entry) =>
-    scopedThreadKey(scopeThreadRef(entry.thread.environmentId, entry.thread.id)),
-  );
+  const keyed = queue.map(entryKey);
   // Keep the card the user is on; when it leaves the queue, the next one slides into its place.
   const found = cursor.key === null ? -1 : keyed.indexOf(cursor.key);
   const index =
@@ -115,6 +136,12 @@ export function ReviewBoardPage() {
     const clamped = Math.max(0, Math.min(next, queue.length - 1));
     setCursor({ key: keyed[clamped] ?? null, index: clamped });
   };
+  const projectOf = (item: ReviewQueueEntry) =>
+    projects.find(
+      (project) =>
+        project.environmentId === item.thread.environmentId && project.id === item.thread.projectId,
+    );
+  const projectTitle = (item: ReviewQueueEntry) => projectOf(item)?.title;
 
   return (
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
@@ -125,34 +152,92 @@ export function ReviewBoardPage() {
           <span className="font-mono text-muted-foreground text-xs">
             {queue.length === 0 ? "0" : `${index + 1} / ${queue.length}`}
           </span>
-          <span className="ms-auto hidden text-muted-foreground text-xs md:inline">
-            {gt`← → card · Enter open · Esc back · R reply · S settle · Z snooze · O thread`}
-          </span>
         </WorkspacePageHeader>
-        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {entry === null ? (
-            <div className="m-auto flex flex-col items-center gap-2 text-center">
-              <p className="font-medium text-lg">{gt`Nothing waits on you`}</p>
-              <p className="text-muted-foreground text-sm">
-                {gt`Finished threads that need an answer, a review or a decision show up here.`}
-              </p>
-            </div>
-          ) : (
-            <ReviewEntry
-              key={keyed[index]}
-              entry={entry}
-              onPrevious={() => go(index - 1)}
-              onNext={() => go(index + 1)}
+        <div className="flex min-h-0 flex-1">
+          {queue.length > 0 ? (
+            <QueueRail
+              queue={queue}
+              keys={keyed}
+              index={index}
+              projectTitle={projectTitle}
+              onSelect={go}
             />
-          )}
-        </main>
+          ) : null}
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            {entry === null ? (
+              <div className="m-auto flex flex-col items-center gap-3 text-center">
+                <p className={TITLE}>{gt`Nothing waits on you`}</p>
+                <p className={cn(BODY, "text-muted-foreground")}>
+                  {gt`Finished threads that need an answer, a review or a decision show up here.`}
+                </p>
+              </div>
+            ) : (
+              <ReviewEntry
+                key={keyed[index]}
+                entry={entry}
+                projectTitle={projectTitle(entry)}
+                projectRoot={projectOf(entry)?.workspaceRoot}
+                hasPrevious={index > 0}
+                hasNext={index < queue.length - 1}
+                onPrevious={() => go(index - 1)}
+                onNext={() => go(index + 1)}
+              />
+            )}
+          </main>
+        </div>
       </div>
     </SidebarInset>
   );
 }
 
+function QueueRail(props: {
+  readonly queue: ReadonlyArray<ReviewQueueEntry>;
+  readonly keys: ReadonlyArray<string>;
+  readonly index: number;
+  readonly projectTitle: (entry: ReviewQueueEntry) => string | undefined;
+  readonly onSelect: (index: number) => void;
+}) {
+  return (
+    <nav className="hidden w-72 shrink-0 flex-col gap-1 overflow-y-auto border-e p-3 xl:flex 2xl:w-96 2xl:p-4">
+      {props.queue.map((item, itemIndex) => {
+        const active = itemIndex === props.index;
+        return (
+          <button
+            key={props.keys[itemIndex]}
+            ref={active ? (node) => node?.scrollIntoView({ block: "nearest" }) : undefined}
+            type="button"
+            tabIndex={-1}
+            onClick={() => props.onSelect(itemIndex)}
+            className={cn(
+              "flex flex-col gap-1 rounded-xl border-2 px-3 py-2.5 text-start 2xl:px-4 2xl:py-3",
+              active ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted",
+            )}
+          >
+            <span className="flex items-center gap-2">
+              <StatusPill status={item.status} />
+              <span className="ms-auto font-mono text-muted-foreground text-xs 2xl:text-sm">
+                {formatRelativeTimeLabel(item.waitingSince)}
+              </span>
+            </span>
+            <span className="line-clamp-2 font-medium text-base 2xl:text-lg">
+              {item.thread.title}
+            </span>
+            <span className="truncate text-muted-foreground text-sm 2xl:text-base">
+              {props.projectTitle(item)}
+            </span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
 function ReviewEntry(props: {
   readonly entry: ReviewQueueEntry;
+  readonly projectTitle: string | undefined;
+  readonly projectRoot: string | undefined;
+  readonly hasPrevious: boolean;
+  readonly hasNext: boolean;
   readonly onPrevious: () => void;
   readonly onNext: () => void;
 }) {
@@ -165,21 +250,20 @@ function ReviewEntry(props: {
   const text = lastAssistantText(projection) ?? thread.source.latestVisibleMessage?.text ?? "";
   const deliverable = readDeliverable(text);
   const htmlRenders = latestHtmlRenders(projection);
-  const project = useProjects().find(
-    (candidate) =>
-      candidate.environmentId === thread.environmentId && candidate.id === thread.projectId,
-  );
-  const cwd = thread.worktreePath ?? project?.workspaceRoot;
+  const cwd = thread.worktreePath ?? props.projectRoot;
   const tabs = availableTabs(deliverable, htmlRenders.length > 0);
+  const asked = status === "approval" || status === "input" || status === "request";
   const [open, setOpen] = useState(false);
-  const [chosenTab, setTab] = useState<Tab>(tabs[0]!);
-  const tab = tabs.includes(chosenTab) ? chosenTab : tabs[0]!;
+  // Null until the user picks one, so the first tab follows the detail as it loads.
+  const [chosenTab, setTab] = useState<Tab | null>(null);
+  const tab = chosenTab !== null && tabs.includes(chosenTab) ? chosenTab : tabs[0]!;
   const [mediaIndex, setMediaIndex] = useState(0);
   const [decisionIndex, setDecisionIndex] = useState(0);
   const [picks, setPicks] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
   const replyRef = useRef<HTMLTextAreaElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
   const actions = useThreadActions();
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const startTurn = useOrchestrationCommand(threadEnvironment.startTurn);
@@ -192,15 +276,15 @@ function ReviewEntry(props: {
     const preset = resolveSnoozePresets(new Date(), timestampFormat, thread.environmentId)[0];
     if (preset) void actions.snoozeThread(threadRef, preset.snoozedUntil);
   };
+  const outgoing = decisionsReply(deliverable.decisions, picks, reply);
   const send = async () => {
-    const message = decisionsReply(deliverable.decisions, picks, reply);
-    if (message === "" || sending) return;
+    if (outgoing === "" || sending) return;
     setSending(true);
     const result = await startTurn({
       environmentId: thread.environmentId,
       input: {
         threadId: thread.id,
-        message: { messageId: newMessageId(), role: "user", text: message, attachments: [] },
+        message: { messageId: newMessageId(), role: "user", text: outgoing, attachments: [] },
         runtimeMode: thread.runtimeMode,
         interactionMode: thread.interactionMode,
         dispatchMode: "auto",
@@ -215,6 +299,12 @@ function ReviewEntry(props: {
   };
   const tabIndex = Math.max(0, tabs.indexOf(tab));
   const decision = deliverable.decisions[decisionIndex];
+  const focusDecision = (next: number) => {
+    setDecisionIndex(next);
+    paneRef.current
+      ?.querySelector(`[data-decision="${next}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  };
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -227,6 +317,9 @@ function ReviewEntry(props: {
       return;
     }
     if (target?.closest("[role=dialog]")) return;
+    // A held key repeats; only navigation may repeat, never an action.
+    const navigation = event.key.startsWith("Arrow");
+    if (event.repeat && !navigation) return;
     const handled = () => event.preventDefault();
     switch (event.key) {
       case "ArrowLeft":
@@ -241,25 +334,28 @@ function ReviewEntry(props: {
         return;
       case "ArrowUp":
       case "ArrowDown": {
-        if (!open) return;
         const step = event.key === "ArrowUp" ? -1 : 1;
-        if (tab === "media" && deliverable.media.length > 0) {
-          handled();
+        handled();
+        if (open && tab === "media" && deliverable.media.length > 0) {
           setMediaIndex((current) =>
             Math.max(0, Math.min(deliverable.media.length - 1, current + step)),
           );
-        } else if (tab === "decisions" && deliverable.decisions.length > 0) {
-          handled();
-          setDecisionIndex((current) =>
-            Math.max(0, Math.min(deliverable.decisions.length - 1, current + step)),
+        } else if (open && tab === "decisions" && deliverable.decisions.length > 0) {
+          focusDecision(
+            Math.max(0, Math.min(deliverable.decisions.length - 1, decisionIndex + step)),
           );
+        } else {
+          const pane = paneRef.current;
+          pane?.scrollBy({ top: step * pane.clientHeight * 0.6 });
         }
         return;
       }
       case "Enter":
+        // A focused control activates itself, so focus and action never disagree.
+        if (target?.closest("button, a")) return;
         handled();
         if (!open) setOpen(true);
-        else if (tab === "decisions" && picks.size > 0) void send();
+        else if (tab === "decisions" && outgoing !== "") void send();
         else if (tab === "live" && deliverable.live[0]) void openExternal(deliverable.live[0].url);
         return;
       case "Escape":
@@ -294,7 +390,7 @@ function ReviewEntry(props: {
       if (!option) return;
       handled();
       setPicks((current) => new Map(current).set(decision.id, option.id));
-      setDecisionIndex((current) => Math.min(deliverable.decisions.length - 1, current + 1));
+      focusDecision(Math.min(deliverable.decisions.length - 1, decisionIndex + 1));
     }
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- page-wide keys drive the board from a keyboard or a mapped controller
@@ -305,85 +401,123 @@ function ReviewEntry(props: {
   }, []);
 
   const title = deliverable.title ?? thread.title;
+  const hero = deliverable.media.find((item) => item.type !== "file");
+  const heroRender = hero === undefined ? htmlRenders[0] : undefined;
+  const mediaCount = deliverable.media.length + htmlRenders.length;
   const media = deliverable.media[mediaIndex];
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-4 p-4 md:p-8">
-      <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
-        <span>{project?.title}</span>
+    <div className="mx-auto flex min-h-0 w-full max-w-[110rem] flex-1 flex-col gap-5 p-6 2xl:gap-8 2xl:px-16 2xl:py-10">
+      <div className={cn("flex flex-wrap items-center gap-3 text-muted-foreground", META)}>
+        <StatusPill status={status} large />
+        <span>{props.projectTitle}</span>
         <span aria-hidden>·</span>
         <span className="truncate">{thread.title}</span>
-        <StatusPill status={status} />
-        <span className="ms-auto font-mono text-xs">
+        <span className="ms-auto font-mono">
           {formatRelativeTimeLabel(props.entry.waitingSince)}
         </span>
       </div>
 
       {!open ? (
-        <section className="flex flex-1 flex-col justify-center gap-5 rounded-2xl border bg-card p-6 md:p-10">
-          <h2 className="font-semibold text-2xl md:text-3xl">{title}</h2>
-          {status === "approval" || status === "input" || status === "request" ? (
-            <p className="text-lg text-warning-foreground">
-              {gt`This thread asked you something. Press O to answer it in the thread.`}
-            </p>
-          ) : null}
-          {deliverable.summary ? (
-            <p className="line-clamp-4 text-lg text-muted-foreground">{deliverable.summary}</p>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            {deliverable.media.length > 0 ? (
-              <Chip>{gt`${deliverable.media.length} media`}</Chip>
+        <section className="grid min-h-0 gap-8 rounded-3xl border bg-card p-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] 2xl:gap-12 2xl:p-12">
+          <div className="flex min-w-0 flex-col gap-5 2xl:gap-7">
+            <h2 className={TITLE}>{title}</h2>
+            {asked ? (
+              <p className={cn(BODY, "font-medium text-warning-foreground")}>
+                {gt`This thread asked you something. Open the thread to answer it.`}
+              </p>
             ) : null}
-            {htmlRenders.length > 0 ? <Chip>{gt`${htmlRenders.length} rendered`}</Chip> : null}
-            {deliverable.live.length > 0 ? <Chip>{gt`Live UI`}</Chip> : null}
-            {deliverable.decisions.length > 0 ? (
-              <Chip>{gt`${deliverable.decisions.length} decisions`}</Chip>
+            {deliverable.summary ? (
+              <p className={cn(BODY, "line-clamp-4 max-w-[65ch] text-muted-foreground")}>
+                {deliverable.summary}
+              </p>
             ) : null}
-            {!deliverable.structured ? <Chip muted>{gt`No deliverable block`}</Chip> : null}
+            {deliverable.next ? (
+              <p className={cn(META, "max-w-[65ch]")}>
+                <span className="font-medium">{gt`Next:`}</span> {deliverable.next}
+              </p>
+            ) : null}
+            <div className={cn("flex flex-wrap gap-2", META)}>
+              {mediaCount > 0 ? <Chip>{gt`${mediaCount} media`}</Chip> : null}
+              {deliverable.live.length > 0 ? <Chip>{gt`Live UI`}</Chip> : null}
+              {deliverable.decisions.length > 0 ? (
+                <Chip>{gt`${deliverable.decisions.length} decisions`}</Chip>
+              ) : null}
+              {!deliverable.structured ? <Chip muted>{gt`No deliverable block`}</Chip> : null}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Button size="lg" onClick={() => setOpen(true)}>
-              {gt`View deliverable`}
-            </Button>
-            <Button size="lg" variant="outline" onClick={() => replyRef.current?.focus()}>
-              {gt`Reply`}
-            </Button>
-            <Button size="lg" variant="outline" onClick={snooze}>
-              {gt`Snooze`}
-            </Button>
-            <Button size="lg" variant="outline" onClick={settle}>
-              {gt`Settle`}
-            </Button>
-            <Button size="lg" variant="ghost" onClick={openThread}>
-              {gt`Open thread`}
-            </Button>
-          </div>
+          {hero || heroRender ? (
+            <div className="flex min-w-0 items-center justify-center">
+              {hero ? (
+                <MediaFrame item={hero} cwd={cwd} thread={thread} size="hero" />
+              ) : heroRender ? (
+                <div className="w-full">
+                  <HtmlRenderFrame
+                    environmentId={thread.environmentId}
+                    htmlRender={heroRender}
+                    threadRef={threadRef}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       ) : (
-        <section className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="flex flex-wrap gap-1" role="tablist">
+        <section className="flex min-h-0 flex-1 flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2" role="tablist">
+            <ActionButton variant="outline" shortcut="Esc" onClick={() => setOpen(false)}>
+              {gt`Back`}
+            </ActionButton>
+            <span className="mx-2 h-8 w-px bg-border" aria-hidden />
+            <Kbd variant="tv" aria-hidden>
+              ←
+            </Kbd>
             {tabs.map((candidate) => (
               <Button
                 key={candidate}
                 role="tab"
                 aria-selected={candidate === tab}
-                size="sm"
                 variant={candidate === tab ? "default" : "ghost"}
+                size="tv"
                 onClick={() => setTab(candidate)}
               >
                 {tabLabel(candidate, gt)}
               </Button>
             ))}
+            <Kbd variant="tv" aria-hidden>
+              →
+            </Kbd>
           </div>
-          <div className="min-h-0 flex-1 overflow-auto rounded-2xl border bg-card p-4 md:p-6">
-            {tab === "summary" ? (
-              <div className="flex flex-col gap-3">
-                <h2 className="font-semibold text-2xl">{title}</h2>
-                {deliverable.summary ? <p className="text-lg">{deliverable.summary}</p> : null}
-                {deliverable.next ? (
-                  <p className="text-muted-foreground">
-                    {gt`Next:`} {deliverable.next}
-                  </p>
+          <div
+            ref={paneRef}
+            className="min-h-0 flex-1 overflow-auto rounded-3xl border bg-card p-6 2xl:p-10"
+          >
+            {tab === "media" ? (
+              <div className="flex h-full flex-col gap-4">
+                {media ? (
+                  <>
+                    <div className={cn("flex items-center gap-3 text-muted-foreground", META)}>
+                      <span className="font-mono">{`${mediaIndex + 1} / ${deliverable.media.length}`}</span>
+                      <Kbd variant="tv" aria-hidden>
+                        ↑
+                      </Kbd>
+                      <Kbd variant="tv" aria-hidden>
+                        ↓
+                      </Kbd>
+                      {media.caption ? (
+                        <span className="text-foreground">{media.caption}</span>
+                      ) : null}
+                    </div>
+                    <div className="flex min-h-0 flex-1 justify-center">
+                      <MediaFrame
+                        key={media.path}
+                        item={media}
+                        cwd={cwd}
+                        thread={thread}
+                        size="full"
+                      />
+                    </div>
+                  </>
                 ) : null}
                 {htmlRenders.map((render) => (
                   <HtmlRenderFrame
@@ -395,46 +529,32 @@ function ReviewEntry(props: {
                 ))}
               </div>
             ) : null}
-            {tab === "media" && media ? (
-              <div className="flex flex-col gap-2">
-                <span className="font-mono text-muted-foreground text-xs">
-                  {`${mediaIndex + 1} / ${deliverable.media.length}`}
-                </span>
-                <ChatMarkdown
-                  key={media.path}
-                  text={mediaMarkdown(media)}
-                  cwd={cwd}
-                  environmentId={thread.environmentId}
-                  threadRef={threadRef}
-                  isStreaming={false}
-                />
-              </div>
-            ) : null}
             {tab === "live" ? (
-              <div className="flex h-full flex-col gap-3">
-                {deliverable.live.map((live) => (
-                  <div key={live.url} className="flex min-h-0 flex-1 flex-col gap-2">
-                    <div className="flex items-center gap-2">
+              <div className="flex h-full flex-col gap-4">
+                {deliverable.live.map((live, liveIndex) => (
+                  <div key={live.url} className="flex min-h-0 flex-1 flex-col gap-3">
+                    <div className={cn("flex items-center gap-3", META)}>
                       <span className="font-medium">{live.label ?? live.url}</span>
-                      <Button
-                        size="sm"
+                      <ActionButton
                         variant="outline"
+                        shortcut={liveIndex === 0 ? "Enter" : undefined}
                         onClick={() => void openExternal(live.url)}
                       >
                         <ExternalLinkIcon />
                         {gt`Open in browser`}
-                      </Button>
+                      </ActionButton>
                     </div>
                     {isLoopbackUrl(live.url) ? (
-                      <p className="text-muted-foreground text-sm">
+                      <p className={cn(BODY, "text-muted-foreground")}>
                         {gt`This address runs on the agent's machine. Open it in the browser to use a port forward.`}
                       </p>
                     ) : (
                       <iframe
                         title={live.label ?? live.url}
                         src={live.url}
+                        tabIndex={-1}
                         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                        className="min-h-[60vh] w-full flex-1 rounded-lg border bg-white"
+                        className="min-h-[60vh] w-full flex-1 rounded-xl border bg-white"
                       />
                     )}
                   </div>
@@ -442,59 +562,119 @@ function ReviewEntry(props: {
               </div>
             ) : null}
             {tab === "decisions" ? (
-              <ol className="flex flex-col gap-4">
-                {deliverable.decisions.map((item, itemIndex) => (
-                  <li
-                    key={item.id}
-                    className={
-                      itemIndex === decisionIndex
-                        ? "rounded-xl border-2 border-primary p-4"
-                        : "rounded-xl border p-4"
-                    }
-                  >
-                    <p className="font-medium text-lg">{item.question}</p>
-                    {item.context ? (
-                      <p className="mt-1 text-muted-foreground">{item.context}</p>
-                    ) : null}
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {item.options.map((option, optionIndex) => (
-                        <Button
-                          key={option.id}
-                          variant={picks.get(item.id) === option.id ? "default" : "outline"}
-                          onClick={() => {
-                            setDecisionIndex(itemIndex);
-                            setPicks((current) => new Map(current).set(item.id, option.id));
-                          }}
-                          title={option.detail}
-                        >
-                          <span className="font-mono text-xs opacity-70">{optionIndex + 1}</span>
-                          {option.label}
-                          {item.recommended === option.id ? ` (${gt`recommended`})` : ""}
-                        </Button>
-                      ))}
-                    </div>
-                  </li>
-                ))}
-                <li className="text-muted-foreground text-sm">
-                  {gt`Pick with 1-9, add a note below if you want, then press Enter to send.`}
+              <ol className="flex flex-col gap-5">
+                {deliverable.decisions.map((item, itemIndex) => {
+                  const active = itemIndex === decisionIndex;
+                  return (
+                    <li
+                      key={item.id}
+                      data-decision={itemIndex}
+                      className={cn(
+                        "rounded-2xl border-2 p-5 2xl:p-7",
+                        active ? "border-primary" : "border-border",
+                      )}
+                    >
+                      <p className={cn(BODY, "font-medium")}>{item.question}</p>
+                      {item.context ? (
+                        <p className={cn(META, "mt-2 max-w-[65ch] text-muted-foreground")}>
+                          {item.context}
+                        </p>
+                      ) : null}
+                      <div className="mt-4 flex flex-wrap gap-3">
+                        {item.options.map((option, optionIndex) => (
+                          <ActionButton
+                            key={option.id}
+                            variant={picks.get(item.id) === option.id ? "default" : "outline"}
+                            shortcut={active ? String(optionIndex + 1) : undefined}
+                            leadingShortcut
+                            onClick={() => {
+                              setDecisionIndex(itemIndex);
+                              setPicks((current) => new Map(current).set(item.id, option.id));
+                            }}
+                          >
+                            {option.label}
+                            {item.recommended === option.id ? ` · ${gt`recommended`}` : ""}
+                          </ActionButton>
+                        ))}
+                      </div>
+                    </li>
+                  );
+                })}
+                <li className={cn(META, "flex items-center gap-2 text-muted-foreground")}>
+                  <Kbd variant="tv" aria-hidden>
+                    ↑
+                  </Kbd>
+                  <Kbd variant="tv" aria-hidden>
+                    ↓
+                  </Kbd>
+                  {gt`Pick with the number keys, add a note below if you want, then press Enter to send.`}
                 </li>
               </ol>
             ) : null}
             {tab === "message" ? (
-              <ChatMarkdown
-                text={deliverable.body}
-                cwd={cwd}
-                environmentId={thread.environmentId}
-                threadRef={threadRef}
-                isStreaming={false}
-              />
+              <div className="text-lg 2xl:text-xl">
+                <ChatMarkdown
+                  text={deliverable.body}
+                  cwd={cwd}
+                  environmentId={thread.environmentId}
+                  threadRef={threadRef}
+                  isStreaming={false}
+                />
+              </div>
             ) : null}
           </div>
         </section>
       )}
 
+      <div className="flex flex-wrap items-center gap-3">
+        {!open ? (
+          asked ? (
+            <ActionButton shortcut="O" onClick={openThread}>
+              {gt`Open thread`}
+            </ActionButton>
+          ) : (
+            <ActionButton shortcut="Enter" onClick={() => setOpen(true)}>
+              {gt`View deliverable`}
+            </ActionButton>
+          )
+        ) : null}
+        <ActionButton variant="outline" shortcut="R" onClick={() => replyRef.current?.focus()}>
+          {gt`Reply`}
+        </ActionButton>
+        <ActionButton variant="outline" shortcut="Z" onClick={snooze}>
+          {gt`Snooze`}
+        </ActionButton>
+        <ActionButton variant="outline" shortcut="S" onClick={settle}>
+          {gt`Settle`}
+        </ActionButton>
+        {open || !asked ? (
+          <ActionButton variant="ghost" shortcut="O" onClick={openThread}>
+            {gt`Open thread`}
+          </ActionButton>
+        ) : null}
+        <span className="ms-auto flex items-center gap-2">
+          <ActionButton
+            variant="ghost"
+            shortcut="←"
+            leadingShortcut
+            disabled={open || !props.hasPrevious}
+            onClick={props.onPrevious}
+          >
+            {gt`Previous`}
+          </ActionButton>
+          <ActionButton
+            variant="ghost"
+            shortcut="→"
+            disabled={open || !props.hasNext}
+            onClick={props.onNext}
+          >
+            {gt`Next`}
+          </ActionButton>
+        </span>
+      </div>
+
       <form
-        className="flex items-end gap-2"
+        className="flex items-end gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           void send();
@@ -511,21 +691,84 @@ function ReviewEntry(props: {
             }
           }}
           rows={2}
-          placeholder={gt`Reply to this thread (R to focus, Enter to send)`}
-          className="min-h-12 flex-1 resize-none rounded-xl border bg-background px-3 py-2 text-base outline-none focus:border-primary"
+          placeholder={gt`Reply to this thread. R to write, Enter to send, Esc to stop writing.`}
+          className={cn(
+            "min-h-16 flex-1 resize-none rounded-2xl border bg-background px-4 py-3 outline-none focus:border-primary 2xl:min-h-24",
+            META,
+          )}
         />
-        <Button type="submit" size="lg" disabled={sending}>
+        <ActionButton type="submit" shortcut="Enter" disabled={sending || outgoing === ""}>
           {gt`Send`}
-        </Button>
+        </ActionButton>
       </form>
+    </div>
+  );
+}
+
+function ActionButton(props: {
+  readonly children: ReactNode;
+  readonly shortcut?: string | undefined;
+  readonly leadingShortcut?: boolean;
+  readonly variant?: "default" | "outline" | "ghost";
+  readonly disabled?: boolean;
+  readonly type?: "button" | "submit";
+  readonly onClick?: () => void;
+}) {
+  const hint =
+    props.shortcut === undefined ? null : (
+      <Kbd variant="tv" aria-hidden>
+        {props.shortcut}
+      </Kbd>
+    );
+  return (
+    <Button
+      type={props.type ?? "button"}
+      variant={props.variant ?? "default"}
+      disabled={props.disabled}
+      onClick={props.onClick}
+      aria-keyshortcuts={props.shortcut}
+      size="tv"
+    >
+      {props.leadingShortcut ? hint : null}
+      {props.children}
+      {props.leadingShortcut ? null : hint}
+    </Button>
+  );
+}
+
+/** One image or video sized to the pane; the chat renderer resolves agent file paths. */
+function MediaFrame(props: {
+  readonly item: DeliverableMedia;
+  readonly cwd: string | undefined;
+  readonly thread: ReviewQueueEntry["thread"];
+  readonly size: "hero" | "full";
+}) {
+  // Overrides the chat renderer's 30rem cap so media fills the pane.
+  const sizing =
+    props.size === "hero"
+      ? "[&_img]:max-h-[50dvh]! [&_video]:max-h-[50dvh]!"
+      : "[&_img]:max-h-[calc(100dvh-36rem)]! [&_video]:max-h-[calc(100dvh-36rem)]!";
+  return (
+    <div
+      className={cn(
+        "w-full text-center [&_img]:mx-auto [&_img]:max-w-full! [&_img]:w-auto [&_video]:mx-auto [&_video]:max-w-full!",
+        sizing,
+      )}
+    >
+      <ChatMarkdown
+        text={mediaMarkdown({ ...props.item, caption: undefined })}
+        cwd={props.cwd}
+        environmentId={props.thread.environmentId}
+        threadRef={scopeThreadRef(props.thread.environmentId, props.thread.id)}
+        isStreaming={false}
+      />
     </div>
   );
 }
 
 function availableTabs(deliverable: ReviewDeliverable, hasHtmlRenders: boolean): Tab[] {
   const tabs: Tab[] = [];
-  if (deliverable.summary || deliverable.title || hasHtmlRenders) tabs.push("summary");
-  if (deliverable.media.length > 0) tabs.push("media");
+  if (deliverable.media.length > 0 || hasHtmlRenders) tabs.push("media");
   if (deliverable.live.length > 0) tabs.push("live");
   if (deliverable.decisions.length > 0) tabs.push("decisions");
   tabs.push("message");
@@ -534,8 +777,6 @@ function availableTabs(deliverable: ReviewDeliverable, hasHtmlRenders: boolean):
 
 function tabLabel(tab: Tab, gt: ReturnType<typeof useGT>): string {
   switch (tab) {
-    case "summary":
-      return gt`Summary`;
     case "media":
       return gt`Media`;
     case "live":
@@ -547,7 +788,7 @@ function tabLabel(tab: Tab, gt: ReturnType<typeof useGT>): string {
   }
 }
 
-function StatusPill(props: { readonly status: ReviewStatus }) {
+function StatusPill(props: { readonly status: ReviewStatus; readonly large?: boolean }) {
   const gt = useGT();
   const label = {
     approval: gt`Needs approval`,
@@ -557,8 +798,20 @@ function StatusPill(props: { readonly status: ReviewStatus }) {
     limited: gt`Usage limit`,
     ready: gt`Ready for review`,
   }[props.status];
+  const tone =
+    props.status === "ready"
+      ? "border-success/40 text-success-foreground"
+      : props.status === "failed" || props.status === "limited"
+        ? "border-destructive/40 text-destructive-foreground"
+        : "border-warning/40 text-warning-foreground";
   return (
-    <span className="rounded-full border px-2 py-0.5 font-medium text-foreground text-xs">
+    <span
+      className={cn(
+        "shrink-0 rounded-full border px-2 py-0.5 font-medium",
+        props.large ? "text-sm 2xl:text-base" : "text-xs 2xl:text-sm",
+        tone,
+      )}
+    >
       {label}
     </span>
   );
@@ -569,8 +822,8 @@ function Chip(props: { readonly children: string; readonly muted?: boolean }) {
     <span
       className={
         props.muted
-          ? "rounded-full border border-dashed px-3 py-1 text-muted-foreground text-sm"
-          : "rounded-full bg-muted px-3 py-1 text-sm"
+          ? "rounded-full border border-dashed px-3 py-1 text-muted-foreground"
+          : "rounded-full bg-muted px-3 py-1"
       }
     >
       {props.children}
