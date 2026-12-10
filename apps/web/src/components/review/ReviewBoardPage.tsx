@@ -352,8 +352,10 @@ function ReviewEntry(props: {
       case "ArrowDown": {
         const step = event.key === "ArrowUp" ? -1 : 1;
         handled();
-        if (open && tab === "media" && galleryCount > 0) {
-          setMediaIndex((current) => Math.max(0, Math.min(galleryCount - 1, current + step)));
+        const nextMedia = mediaIndex + step;
+        // At either end of the gallery, the arrows scroll the item instead, so tall ones stay reachable.
+        if (open && tab === "media" && nextMedia >= 0 && nextMedia < galleryCount) {
+          setMediaIndex(nextMedia);
         } else if (open && tab === "decisions" && deliverable.decisions.length > 0) {
           focusDecision(
             Math.max(0, Math.min(deliverable.decisions.length - 1, decisionIndex + step)),
@@ -548,7 +550,7 @@ function ReviewEntry(props: {
                       <span className="font-medium">{live.label ?? live.url}</span>
                       <ActionButton
                         variant="outline"
-                        shortcut={liveIndex === 0 ? "Enter" : undefined}
+                        shortcut={liveIndex === 0 && outgoing === "" ? "Enter" : undefined}
                         onClick={() => void openExternal(live.url)}
                       >
                         <ExternalLinkIcon />
@@ -649,7 +651,10 @@ function ReviewEntry(props: {
               {gt`Open thread`}
             </ActionButton>
           ) : (
-            <ActionButton shortcut="Enter" onClick={() => setOpen(true)}>
+            <ActionButton
+              shortcut={outgoing === "" ? "Enter" : undefined}
+              onClick={() => setOpen(true)}
+            >
               {gt`View deliverable`}
             </ActionButton>
           )
