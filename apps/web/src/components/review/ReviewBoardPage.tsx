@@ -46,7 +46,7 @@ type Tab = "media" | "live" | "decisions" | "message";
 /** Sofa-distance type scale; the extra step is for a native 4K viewport. */
 const TITLE = "font-semibold text-4xl leading-tight 2xl:text-5xl min-[2400px]:text-6xl";
 const BODY = "text-xl leading-relaxed 2xl:text-2xl min-[2400px]:text-3xl";
-const META = "text-base 2xl:text-lg min-[2400px]:text-xl";
+const META = "text-lg 2xl:text-xl min-[2400px]:text-2xl";
 
 function lastAssistantText(projection: OrchestrationV2ThreadProjection | null): string | null {
   if (projection === null) return null;
@@ -197,8 +197,20 @@ function QueueRail(props: {
   readonly projectTitle: (entry: ReviewQueueEntry) => string | undefined;
   readonly onSelect: (index: number) => void;
 }) {
+  const gt = useGT();
   return (
     <nav className="hidden w-72 shrink-0 flex-col gap-1 overflow-y-auto border-e p-3 xl:flex 2xl:w-96 2xl:p-4">
+      <div className="flex items-center gap-2 px-2 pb-2 text-muted-foreground text-sm 2xl:text-base">
+        <span>{gt`Waiting on you`}</span>
+        <span className="ms-auto flex gap-1">
+          <Kbd variant="tv" aria-hidden>
+            ←
+          </Kbd>
+          <Kbd variant="tv" aria-hidden>
+            →
+          </Kbd>
+        </span>
+      </div>
       {props.queue.map((item, itemIndex) => {
         const active = itemIndex === props.index;
         return (
@@ -298,6 +310,7 @@ function ReviewEntry(props: {
     }
   };
   const tabIndex = Math.max(0, tabs.indexOf(tab));
+  const galleryCount = deliverable.media.length + htmlRenders.length;
   const decision = deliverable.decisions[decisionIndex];
   const focusDecision = (next: number) => {
     setDecisionIndex(next);
@@ -319,8 +332,11 @@ function ReviewEntry(props: {
     if (target?.closest("[role=dialog]")) return;
     // A held key repeats; only navigation may repeat, never an action.
     const navigation = event.key.startsWith("Arrow");
-    if (event.repeat && !navigation) return;
     const handled = () => event.preventDefault();
+    if (event.repeat && !navigation) {
+      handled();
+      return;
+    }
     switch (event.key) {
       case "ArrowLeft":
         handled();
@@ -336,10 +352,8 @@ function ReviewEntry(props: {
       case "ArrowDown": {
         const step = event.key === "ArrowUp" ? -1 : 1;
         handled();
-        if (open && tab === "media" && deliverable.media.length > 0) {
-          setMediaIndex((current) =>
-            Math.max(0, Math.min(deliverable.media.length - 1, current + step)),
-          );
+        if (open && tab === "media" && galleryCount > 0) {
+          setMediaIndex((current) => Math.max(0, Math.min(galleryCount - 1, current + step)));
         } else if (open && tab === "decisions" && deliverable.decisions.length > 0) {
           focusDecision(
             Math.max(0, Math.min(deliverable.decisions.length - 1, decisionIndex + step)),
@@ -351,11 +365,10 @@ function ReviewEntry(props: {
         return;
       }
       case "Enter":
-        // A focused control activates itself, so focus and action never disagree.
-        if (target?.closest("button, a")) return;
+        // The board owns Enter, so a button left focused by a click never takes it over.
         handled();
-        if (!open) setOpen(true);
-        else if (tab === "decisions" && outgoing !== "") void send();
+        if (outgoing !== "") void send();
+        else if (!open) setOpen(true);
         else if (tab === "live" && deliverable.live[0]) void openExternal(deliverable.live[0].url);
         return;
       case "Escape":
@@ -403,8 +416,9 @@ function ReviewEntry(props: {
   const title = deliverable.title ?? thread.title;
   const hero = deliverable.media.find((item) => item.type !== "file");
   const heroRender = hero === undefined ? htmlRenders[0] : undefined;
-  const mediaCount = deliverable.media.length + htmlRenders.length;
   const media = deliverable.media[mediaIndex];
+  const render =
+    media === undefined ? htmlRenders[mediaIndex - deliverable.media.length] : undefined;
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-[110rem] flex-1 flex-col gap-5 p-6 2xl:gap-8 2xl:px-16 2xl:py-10">
@@ -438,7 +452,7 @@ function ReviewEntry(props: {
               </p>
             ) : null}
             <div className={cn("flex flex-wrap gap-2", META)}>
-              {mediaCount > 0 ? <Chip>{gt`${mediaCount} media`}</Chip> : null}
+              {galleryCount > 0 ? <Chip>{gt`${galleryCount} media`}</Chip> : null}
               {deliverable.live.length > 0 ? <Chip>{gt`Live UI`}</Chip> : null}
               {deliverable.decisions.length > 0 ? (
                 <Chip>{gt`${deliverable.decisions.length} decisions`}</Chip>
@@ -451,7 +465,7 @@ function ReviewEntry(props: {
               {hero ? (
                 <MediaFrame item={hero} cwd={cwd} thread={thread} size="hero" />
               ) : heroRender ? (
-                <div className="w-full">
+                <div className="max-h-[50dvh] w-full overflow-hidden">
                   <HtmlRenderFrame
                     environmentId={thread.environmentId}
                     htmlRender={heroRender}
@@ -492,41 +506,38 @@ function ReviewEntry(props: {
             ref={paneRef}
             className="min-h-0 flex-1 overflow-auto rounded-3xl border bg-card p-6 2xl:p-10"
           >
-            {tab === "media" ? (
+            {tab === "media" && galleryCount > 0 ? (
               <div className="flex h-full flex-col gap-4">
-                {media ? (
-                  <>
-                    <div className={cn("flex items-center gap-3 text-muted-foreground", META)}>
-                      <span className="font-mono">{`${mediaIndex + 1} / ${deliverable.media.length}`}</span>
-                      <Kbd variant="tv" aria-hidden>
-                        ↑
-                      </Kbd>
-                      <Kbd variant="tv" aria-hidden>
-                        ↓
-                      </Kbd>
-                      {media.caption ? (
-                        <span className="text-foreground">{media.caption}</span>
-                      ) : null}
-                    </div>
-                    <div className="flex min-h-0 flex-1 justify-center">
-                      <MediaFrame
-                        key={media.path}
-                        item={media}
-                        cwd={cwd}
-                        thread={thread}
-                        size="full"
+                <div className={cn("flex items-center gap-3 text-muted-foreground", META)}>
+                  <span className="font-mono">{`${mediaIndex + 1} / ${galleryCount}`}</span>
+                  <Kbd variant="tv" aria-hidden>
+                    ↑
+                  </Kbd>
+                  <Kbd variant="tv" aria-hidden>
+                    ↓
+                  </Kbd>
+                  <span className="text-foreground">{media?.caption ?? render?.title}</span>
+                </div>
+                <div className="flex min-h-0 flex-1 justify-center">
+                  {media ? (
+                    <MediaFrame
+                      key={media.path}
+                      item={media}
+                      cwd={cwd}
+                      thread={thread}
+                      size="full"
+                    />
+                  ) : render ? (
+                    <div className="w-full">
+                      <HtmlRenderFrame
+                        key={render.attachmentId}
+                        environmentId={thread.environmentId}
+                        htmlRender={render}
+                        threadRef={threadRef}
                       />
                     </div>
-                  </>
-                ) : null}
-                {htmlRenders.map((render) => (
-                  <HtmlRenderFrame
-                    key={render.attachmentId}
-                    environmentId={thread.environmentId}
-                    htmlRender={render}
-                    threadRef={threadRef}
-                  />
-                ))}
+                  ) : null}
+                </div>
               </div>
             ) : null}
             {tab === "live" ? (
@@ -585,7 +596,8 @@ function ReviewEntry(props: {
                           <ActionButton
                             key={option.id}
                             variant={picks.get(item.id) === option.id ? "default" : "outline"}
-                            shortcut={active ? String(optionIndex + 1) : undefined}
+                            shortcut={String(optionIndex + 1)}
+                            dimShortcut={!active}
                             leadingShortcut
                             onClick={() => {
                               setDecisionIndex(itemIndex);
@@ -594,6 +606,9 @@ function ReviewEntry(props: {
                           >
                             {option.label}
                             {item.recommended === option.id ? ` · ${gt`recommended`}` : ""}
+                            {option.detail ? (
+                              <span className="opacity-70">{` · ${option.detail}`}</span>
+                            ) : null}
                           </ActionButton>
                         ))}
                       </div>
@@ -612,8 +627,9 @@ function ReviewEntry(props: {
               </ol>
             ) : null}
             {tab === "message" ? (
-              <div className="text-lg 2xl:text-xl">
+              <div>
                 <ChatMarkdown
+                  className="text-lg 2xl:text-2xl min-[2400px]:text-3xl"
                   text={deliverable.body}
                   cwd={cwd}
                   environmentId={thread.environmentId}
@@ -687,7 +703,7 @@ function ReviewEntry(props: {
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              void send();
+              if (!event.repeat) void send();
             }
           }}
           rows={2}
@@ -709,6 +725,8 @@ function ActionButton(props: {
   readonly children: ReactNode;
   readonly shortcut?: string | undefined;
   readonly leadingShortcut?: boolean;
+  /** Shown faded where the key does not act yet, such as options of an unfocused decision. */
+  readonly dimShortcut?: boolean;
   readonly variant?: "default" | "outline" | "ghost";
   readonly disabled?: boolean;
   readonly type?: "button" | "submit";
@@ -716,9 +734,9 @@ function ActionButton(props: {
 }) {
   const hint =
     props.shortcut === undefined ? null : (
-      <Kbd variant="tv" aria-hidden>
-        {props.shortcut}
-      </Kbd>
+      <span aria-hidden className={props.dimShortcut ? "opacity-40" : undefined}>
+        <Kbd variant="tv">{props.shortcut}</Kbd>
+      </span>
     );
   return (
     <Button

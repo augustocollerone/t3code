@@ -18,8 +18,7 @@ function Kbd({
           ? "border border-b-2 border-foreground/15 px-1.5"
           : "bg-foreground/[0.07]",
         // Readable from a sofa next to `tv` buttons.
-        variant === "tv" &&
-          "border-current/30 text-current opacity-80 2xl:h-7 2xl:min-w-7 2xl:text-base",
+        variant === "tv" && "border-current/30 text-current 2xl:h-8 2xl:min-w-8 2xl:text-lg",
         className,
       )}
       data-slot="kbd"
