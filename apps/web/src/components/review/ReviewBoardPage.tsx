@@ -269,7 +269,7 @@ function ReviewEntry(props: {
   // Null until the user picks one, so the first tab follows the detail as it loads.
   const [chosenTab, setTab] = useState<Tab | null>(null);
   const tab = chosenTab !== null && tabs.includes(chosenTab) ? chosenTab : tabs[0]!;
-  const [mediaIndex, setMediaIndex] = useState(0);
+  const [rawMediaIndex, setMediaIndex] = useState(0);
   const [decisionIndex, setDecisionIndex] = useState(0);
   const [picks, setPicks] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [reply, setReply] = useState("");
@@ -311,6 +311,8 @@ function ReviewEntry(props: {
   };
   const tabIndex = Math.max(0, tabs.indexOf(tab));
   const galleryCount = deliverable.media.length + htmlRenders.length;
+  // The gallery can shrink while the detail reloads; keep the index on an item that exists.
+  const mediaIndex = Math.min(rawMediaIndex, Math.max(0, galleryCount - 1));
   const decision = deliverable.decisions[decisionIndex];
   const focusDecision = (next: number) => {
     setDecisionIndex(next);
@@ -331,9 +333,10 @@ function ReviewEntry(props: {
     }
     if (target?.closest("[role=dialog]")) return;
     // A held key repeats; only navigation may repeat, never an action.
-    const navigation = event.key.startsWith("Arrow");
+    // A held key repeats; only the board's own actions are guarded, so arrows and scroll keys still repeat.
+    const action = event.key === "Enter" || /^[rRsSzZoO1-9]$/.test(event.key);
     const handled = () => event.preventDefault();
-    if (event.repeat && !navigation) {
+    if (event.repeat && action) {
       handled();
       return;
     }
