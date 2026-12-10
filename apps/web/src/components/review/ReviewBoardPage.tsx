@@ -333,7 +333,8 @@ function ReviewEntry(props: {
     }
     if (target?.closest("[role=dialog]")) return;
     // A held key repeats; only the board's own actions are guarded, so arrows and scroll keys still repeat.
-    const action = event.key === "Enter" || /^[rRsSzZoO1-9]$/.test(event.key);
+    const action =
+      event.key === "Enter" || event.key === "Escape" || /^[rRsSzZoO1-9]$/.test(event.key);
     const handled = () => event.preventDefault();
     if (event.repeat && action) {
       handled();
