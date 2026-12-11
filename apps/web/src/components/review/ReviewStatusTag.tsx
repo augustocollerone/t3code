@@ -16,7 +16,7 @@ export function useReviewStatusLabel(): (status: ReviewStatus) => string {
   return (status) => labels[status];
 }
 
-export function reviewStatusTone(status: ReviewStatus): string {
+function reviewStatusTone(status: ReviewStatus): string {
   if (status === "ready") return "text-success-foreground";
   if (status === "failed" || status === "limited") return "text-destructive-foreground";
   return "text-warning-foreground";

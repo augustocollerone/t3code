@@ -1,3 +1,4 @@
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -74,6 +75,19 @@ function firstParagraph(text: string): string | null {
       .join(" ")
       .trim();
     if (line.length > 0) return line;
+  }
+  return null;
+}
+
+/** The agent's last message, or null when the user spoke after it. */
+export function lastAssistantText(
+  projection: Pick<OrchestrationV2ThreadProjection, "messages"> | null,
+): string | null {
+  if (projection === null) return null;
+  for (let index = projection.messages.length - 1; index >= 0; index--) {
+    const message = projection.messages[index]!;
+    if (message.role === "user") return null;
+    if (message.role === "assistant" && message.text.trim() !== "") return message.text;
   }
   return null;
 }

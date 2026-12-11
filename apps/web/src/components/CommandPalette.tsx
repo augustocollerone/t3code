@@ -87,6 +87,7 @@ import {
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
+  HouseIcon,
   InboxIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
@@ -1894,6 +1895,17 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:home",
+    searchTerms: ["home"],
+    title: gt`Open home`,
+    icon: <HouseIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/" });
+    },
+  });
 
   actionItems.push({
     kind: "action",
