@@ -2,6 +2,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ChartNoAxesColumnIcon,
+  HouseIcon,
   InboxIcon,
   SettingsIcon,
 } from "lucide-react";
@@ -264,6 +265,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigate({ to: "/settings" });
   };
 
+  const handleHomeClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/" });
+  };
+
   const handleReviewClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/review" });
@@ -313,6 +319,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handleIssuesClick}
             />
           ) : null}
+          <SidebarUtilityItem
+            icon={<HouseIcon />}
+            label={gt({ context: "the home screen" })`Home`}
+            onClick={handleHomeClick}
+          />
           <SidebarUtilityItem icon={<InboxIcon />} label={gt`Review`} onClick={handleReviewClick} />
           {!hiddenEntries.includes("usage") ? (
             <SidebarUtilityItem

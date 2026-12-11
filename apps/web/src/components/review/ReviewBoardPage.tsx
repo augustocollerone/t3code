@@ -1,9 +1,7 @@
-import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
-import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts";
 import { htmlRenderFromToolItem } from "@t3tools/shared/toolOutput";
-import { useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import * as Option from "effect/Option";
 import { ExternalLinkIcon, InboxIcon } from "lucide-react";
@@ -12,15 +10,9 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "rea
 import { isElectron } from "~/env";
 import { useOpenInSystemBrowser } from "../../browser/useOpenInSystemBrowser";
 import { cn, newMessageId } from "../../lib/utils";
-import { useNowMinute } from "../../hooks/useNowMinute";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useThreadActions } from "../../hooks/useThreadActions";
-import {
-  useDelegatedUnderParent,
-  useProjects,
-  useQuietThreadShells,
-  useServerConfigs,
-} from "../../state/entities";
+import { useProjects } from "../../state/entities";
 import { threadEnvironment, useEnvironmentThread } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { formatRelativeTimeLabel } from "../../timestampFormat";
@@ -32,31 +24,23 @@ import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { SidebarInset, useSidebar } from "../ui/sidebar";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
+import { SOFA_BODY as BODY, SOFA_META as META, SOFA_TITLE as TITLE } from "./hud";
+import { RequestAnswer, type RequestAnswerHandle } from "./RequestAnswer";
 import {
   decisionsReply,
+  lastAssistantText,
   mediaMarkdown,
   readDeliverable,
   type DeliverableMedia,
   type ReviewDeliverable,
 } from "./reviewDeliverable";
-import { orderReviewQueue, type ReviewQueueEntry, type ReviewStatus } from "./reviewQueue";
+import type { ReviewQueueEntry } from "./reviewQueue";
+import { ReviewStatusTag } from "./ReviewStatusTag";
+import { reviewEntryKey, useReviewQueue } from "./useReviewQueue";
+
+const reviewRoute = getRouteApi("/_chat/review");
 
 type Tab = "media" | "live" | "decisions" | "message";
-
-/** Sofa-distance type scale; the extra step is for a native 4K viewport. */
-const TITLE = "font-semibold text-4xl leading-tight 2xl:text-5xl min-[2400px]:text-6xl";
-const BODY = "text-xl leading-relaxed 2xl:text-2xl min-[2400px]:text-3xl";
-const META = "text-lg 2xl:text-xl min-[2400px]:text-2xl";
-
-function lastAssistantText(projection: OrchestrationV2ThreadProjection | null): string | null {
-  if (projection === null) return null;
-  for (let index = projection.messages.length - 1; index >= 0; index--) {
-    const message = projection.messages[index]!;
-    if (message.role === "user") return null;
-    if (message.role === "assistant" && message.text.trim() !== "") return message.text;
-  }
-  return null;
-}
 
 /** html_render outputs since the user's last message. */
 function latestHtmlRenders(projection: OrchestrationV2ThreadProjection | null) {
@@ -86,27 +70,6 @@ function isLoopbackUrl(url: string): boolean {
   }
 }
 
-function useReviewQueue(): ReadonlyArray<ReviewQueueEntry> {
-  const threads = useQuietThreadShells();
-  const delegatedUnderParent = useDelegatedUnderParent();
-  const serverConfigs = useServerConfigs();
-  const now = useNowMinute();
-  const partition = partitionThreadList({
-    threads,
-    now,
-    delegatedUnderParent,
-    snoozeEnvironmentIds: serverConfigs,
-    settlementEnvironmentIds: serverConfigs,
-    workingShelfEnabled: true,
-    isWorking: isThreadWorking,
-  });
-  return orderReviewQueue([...partition.pinnedThreads, ...partition.activeThreads]);
-}
-
-function entryKey(entry: ReviewQueueEntry) {
-  return scopedThreadKey(scopeThreadRef(entry.thread.environmentId, entry.thread.id));
-}
-
 export function ReviewBoardPage() {
   const gt = useGT();
   const queue = useReviewQueue();
@@ -122,11 +85,12 @@ export function ReviewBoardPage() {
     };
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- once per visit to the board
   }, []);
+  const { thread: linkedKey } = reviewRoute.useSearch();
   const [cursor, setCursor] = useState<{ key: string | null; index: number }>({
-    key: null,
+    key: linkedKey ?? null,
     index: 0,
   });
-  const keyed = queue.map(entryKey);
+  const keyed = queue.map(reviewEntryKey);
   // Keep the card the user is on; when it leaves the queue, the next one slides into its place.
   const found = cursor.key === null ? -1 : keyed.indexOf(cursor.key);
   const index =
@@ -146,12 +110,18 @@ export function ReviewBoardPage() {
   return (
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-        <WorkspacePageHeader electron={isElectron} className="gap-3 border-b">
+        <WorkspacePageHeader electron={isElectron} className="gap-3 border-hud-rule border-b">
           <InboxIcon className="size-4 text-muted-foreground" />
           <h1 className="font-medium text-sm">{gt`Review`}</h1>
-          <span className="font-mono text-muted-foreground text-xs">
+          <span className="font-mono text-muted-foreground text-xs tabular-nums">
             {queue.length === 0 ? "0" : `${index + 1} / ${queue.length}`}
           </span>
+          <Link
+            to="/"
+            className="ms-auto rounded-sm font-mono text-muted-foreground text-xs hover:text-foreground focus-visible:outline-2 focus-visible:outline-hud-accent focus-visible:-outline-offset-2"
+          >
+            {gt`Home`}
+          </Link>
         </WorkspacePageHeader>
         <div className="flex min-h-0 flex-1">
           {queue.length > 0 ? (
@@ -199,9 +169,10 @@ function QueueRail(props: {
 }) {
   const gt = useGT();
   return (
-    <nav className="hidden w-72 shrink-0 flex-col gap-1 overflow-y-auto border-e p-3 xl:flex 2xl:w-96 2xl:p-4">
-      <div className="flex items-center gap-2 px-2 pb-2 text-muted-foreground text-sm 2xl:text-base">
+    <nav className="hidden w-72 shrink-0 flex-col gap-1 overflow-y-auto border-hud-rule border-e p-3 xl:flex 2xl:w-96 2xl:p-4">
+      <div className="flex items-center gap-2 px-2 pb-2 font-mono text-muted-foreground text-sm uppercase tracking-wide 2xl:text-base">
         <span>{gt`Waiting on you`}</span>
+        <span className="tabular-nums">{props.queue.length}</span>
         <span className="ms-auto flex gap-1">
           <Kbd variant="tv" aria-hidden>
             ←
@@ -221,13 +192,15 @@ function QueueRail(props: {
             tabIndex={-1}
             onClick={() => props.onSelect(itemIndex)}
             className={cn(
-              "flex flex-col gap-1 rounded-xl border-2 px-3 py-2.5 text-start 2xl:px-4 2xl:py-3",
-              active ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted",
+              "flex flex-col gap-1 rounded-sm border border-s-2 px-3 py-2.5 text-start 2xl:px-4 2xl:py-3",
+              active
+                ? "border-hud-rule border-s-hud-accent bg-accent"
+                : "border-transparent hover:bg-accent",
             )}
           >
             <span className="flex items-center gap-2">
-              <StatusPill status={item.status} />
-              <span className="ms-auto font-mono text-muted-foreground text-xs 2xl:text-sm">
+              <ReviewStatusTag status={item.status} className="2xl:text-xs" />
+              <span className="ms-auto font-mono text-muted-foreground text-xs tabular-nums 2xl:text-sm">
                 {formatRelativeTimeLabel(item.waitingSince)}
               </span>
             </span>
@@ -275,6 +248,7 @@ function ReviewEntry(props: {
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
   const replyRef = useRef<HTMLTextAreaElement>(null);
+  const answerRef = useRef<RequestAnswerHandle>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const actions = useThreadActions();
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
@@ -337,6 +311,11 @@ function ReviewEntry(props: {
       event.key === "Enter" || event.key === "Escape" || /^[rRsSzZoO1-9]$/.test(event.key);
     const handled = () => event.preventDefault();
     if (event.repeat && action) {
+      handled();
+      return;
+    }
+    // The pending request takes its own keys first: numbers, Enter with picks, ↑ and ↓ between questions.
+    if (!open && answerRef.current?.handleKey(event)) {
       handled();
       return;
     }
@@ -428,23 +407,29 @@ function ReviewEntry(props: {
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-[110rem] flex-1 flex-col gap-5 p-6 2xl:gap-8 2xl:px-16 2xl:py-10">
       <div className={cn("flex flex-wrap items-center gap-3 text-muted-foreground", META)}>
-        <StatusPill status={status} large />
+        <ReviewStatusTag status={status} className="text-sm leading-6 2xl:text-base" />
         <span>{props.projectTitle}</span>
         <span aria-hidden>·</span>
         <span className="truncate">{thread.title}</span>
-        <span className="ms-auto font-mono">
+        <span className="ms-auto font-mono tabular-nums">
           {formatRelativeTimeLabel(props.entry.waitingSince)}
         </span>
       </div>
 
       {!open ? (
-        <section className="grid min-h-0 gap-8 rounded-3xl border bg-card p-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] 2xl:gap-12 2xl:p-12">
+        <section className="grid min-h-0 gap-8 overflow-y-auto rounded-sm border border-hud-rule bg-card p-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] 2xl:gap-12 2xl:p-12">
           <div className="flex min-w-0 flex-col gap-5 2xl:gap-7">
             <h2 className={TITLE}>{title}</h2>
             {asked ? (
-              <p className={cn(BODY, "font-medium text-warning-foreground")}>
-                {gt`This thread asked you something. Open the thread to answer it.`}
-              </p>
+              <RequestAnswer
+                ref={answerRef}
+                entry={props.entry}
+                cwd={cwd}
+                scale="sofa"
+                hints
+                arrowKeys
+                onOpenChat={openThread}
+              />
             ) : null}
             {deliverable.summary ? (
               <p className={cn(BODY, "line-clamp-4 max-w-[65ch] text-muted-foreground")}>
@@ -487,7 +472,7 @@ function ReviewEntry(props: {
             <ActionButton variant="outline" shortcut="Esc" onClick={() => setOpen(false)}>
               {gt`Back`}
             </ActionButton>
-            <span className="mx-2 h-8 w-px bg-border" aria-hidden />
+            <span className="mx-2 h-8 w-px bg-hud-rule" aria-hidden />
             <Kbd variant="tv" aria-hidden>
               ←
             </Kbd>
@@ -509,12 +494,12 @@ function ReviewEntry(props: {
           </div>
           <div
             ref={paneRef}
-            className="min-h-0 flex-1 overflow-auto rounded-3xl border bg-card p-6 2xl:p-10"
+            className="min-h-0 flex-1 overflow-auto rounded-sm border border-hud-rule bg-card p-6 2xl:p-10"
           >
             {tab === "media" && galleryCount > 0 ? (
               <div className="flex h-full flex-col gap-4">
                 <div className={cn("flex items-center gap-3 text-muted-foreground", META)}>
-                  <span className="font-mono">{`${mediaIndex + 1} / ${galleryCount}`}</span>
+                  <span className="font-mono tabular-nums">{`${mediaIndex + 1} / ${galleryCount}`}</span>
                   <Kbd variant="tv" aria-hidden>
                     ↑
                   </Kbd>
@@ -570,7 +555,7 @@ function ReviewEntry(props: {
                         src={live.url}
                         tabIndex={-1}
                         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                        className="min-h-[60vh] w-full flex-1 rounded-xl border bg-white"
+                        className="min-h-[60vh] w-full flex-1 rounded-sm border border-hud-rule bg-white"
                       />
                     )}
                   </div>
@@ -586,8 +571,8 @@ function ReviewEntry(props: {
                       key={item.id}
                       data-decision={itemIndex}
                       className={cn(
-                        "rounded-2xl border-2 p-5 2xl:p-7",
-                        active ? "border-primary" : "border-border",
+                        "rounded-sm border border-s-2 p-5 2xl:p-7",
+                        active ? "border-hud-rule border-s-hud-accent" : "border-hud-rule",
                       )}
                     >
                       <p className={cn(BODY, "font-medium")}>{item.question}</p>
@@ -717,7 +702,7 @@ function ReviewEntry(props: {
           rows={2}
           placeholder={gt`Reply to this thread. R to write, Enter to send, Esc to stop writing.`}
           className={cn(
-            "min-h-16 flex-1 resize-none rounded-2xl border bg-background px-4 py-3 outline-none focus:border-primary 2xl:min-h-24",
+            "min-h-16 flex-1 resize-none rounded-sm border border-hud-rule bg-background px-4 py-3 outline-none focus:border-hud-accent 2xl:min-h-24",
             META,
           )}
         />
@@ -814,42 +799,13 @@ function tabLabel(tab: Tab, gt: ReturnType<typeof useGT>): string {
   }
 }
 
-function StatusPill(props: { readonly status: ReviewStatus; readonly large?: boolean }) {
-  const gt = useGT();
-  const label = {
-    approval: gt`Needs approval`,
-    input: gt`Asked a question`,
-    request: gt`Guest request`,
-    failed: gt`Failed`,
-    limited: gt`Usage limit`,
-    ready: gt`Ready for review`,
-  }[props.status];
-  const tone =
-    props.status === "ready"
-      ? "border-success/40 text-success-foreground"
-      : props.status === "failed" || props.status === "limited"
-        ? "border-destructive/40 text-destructive-foreground"
-        : "border-warning/40 text-warning-foreground";
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full border px-2 py-0.5 font-medium",
-        props.large ? "text-sm 2xl:text-base" : "text-xs 2xl:text-sm",
-        tone,
-      )}
-    >
-      {label}
-    </span>
-  );
-}
-
 function Chip(props: { readonly children: string; readonly muted?: boolean }) {
   return (
     <span
       className={
         props.muted
-          ? "rounded-full border border-dashed px-3 py-1 text-muted-foreground"
-          : "rounded-full bg-muted px-3 py-1"
+          ? "border border-hud-rule border-dashed px-3 py-1 font-mono text-muted-foreground"
+          : "border border-hud-rule px-3 py-1 font-mono"
       }
     >
       {props.children}

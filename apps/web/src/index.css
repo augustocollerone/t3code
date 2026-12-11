@@ -267,6 +267,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-diff-deletion-foreground: var(--diff-deletion-foreground);
   --color-info-foreground: var(--info-foreground);
   --color-info: var(--info);
+  --color-hud-accent: var(--hud-accent);
+  --color-hud-accent-foreground: var(--hud-accent-foreground);
+  --color-hud-rule: var(--hud-rule);
   --color-guest: var(--guest);
   --color-guest-foreground: var(--guest-foreground);
   --color-guest-surface: var(--guest-surface);
@@ -831,6 +834,28 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   body {
     @apply text-foreground relative;
   }
+}
+
+/* Home and review board skin: hairline rules, a faint grid, one neon accent.
+   The light accent is darkened so text in it keeps AA contrast on a white canvas. */
+:root {
+  --hud-accent: oklch(0.47 0.13 162);
+  --hud-accent-foreground: oklch(0.99 0.01 162);
+  --hud-rule: color-mix(in srgb, var(--color-foreground) 16%, transparent);
+  --hud-grid: color-mix(in srgb, var(--color-foreground) 4%, transparent);
+
+  @variant dark {
+    --hud-accent: oklch(0.87 0.21 156);
+    --hud-accent-foreground: oklch(0.17 0.03 156);
+    --hud-rule: color-mix(in srgb, var(--color-foreground) 18%, transparent);
+  }
+}
+
+@utility hud-grid {
+  background-image:
+    linear-gradient(var(--hud-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hud-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 @layer components {
