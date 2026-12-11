@@ -1,9 +1,7 @@
-import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
-import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts";
 import { htmlRenderFromToolItem } from "@t3tools/shared/toolOutput";
-import { useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import * as Option from "effect/Option";
 import { ExternalLinkIcon, InboxIcon } from "lucide-react";
@@ -12,15 +10,9 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "rea
 import { isElectron } from "~/env";
 import { useOpenInSystemBrowser } from "../../browser/useOpenInSystemBrowser";
 import { cn, newMessageId } from "../../lib/utils";
-import { useNowMinute } from "../../hooks/useNowMinute";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useThreadActions } from "../../hooks/useThreadActions";
-import {
-  useDelegatedUnderParent,
-  useProjects,
-  useQuietThreadShells,
-  useServerConfigs,
-} from "../../state/entities";
+import { useProjects } from "../../state/entities";
 import { threadEnvironment, useEnvironmentThread } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { formatRelativeTimeLabel } from "../../timestampFormat";
@@ -39,7 +31,10 @@ import {
   type DeliverableMedia,
   type ReviewDeliverable,
 } from "./reviewDeliverable";
-import { orderReviewQueue, type ReviewQueueEntry, type ReviewStatus } from "./reviewQueue";
+import type { ReviewQueueEntry, ReviewStatus } from "./reviewQueue";
+import { reviewEntryKey, useReviewQueue } from "./useReviewQueue";
+
+const reviewRoute = getRouteApi("/_chat/review");
 
 type Tab = "media" | "live" | "decisions" | "message";
 
@@ -86,27 +81,6 @@ function isLoopbackUrl(url: string): boolean {
   }
 }
 
-function useReviewQueue(): ReadonlyArray<ReviewQueueEntry> {
-  const threads = useQuietThreadShells();
-  const delegatedUnderParent = useDelegatedUnderParent();
-  const serverConfigs = useServerConfigs();
-  const now = useNowMinute();
-  const partition = partitionThreadList({
-    threads,
-    now,
-    delegatedUnderParent,
-    snoozeEnvironmentIds: serverConfigs,
-    settlementEnvironmentIds: serverConfigs,
-    workingShelfEnabled: true,
-    isWorking: isThreadWorking,
-  });
-  return orderReviewQueue([...partition.pinnedThreads, ...partition.activeThreads]);
-}
-
-function entryKey(entry: ReviewQueueEntry) {
-  return scopedThreadKey(scopeThreadRef(entry.thread.environmentId, entry.thread.id));
-}
-
 export function ReviewBoardPage() {
   const gt = useGT();
   const queue = useReviewQueue();
@@ -122,11 +96,12 @@ export function ReviewBoardPage() {
     };
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- once per visit to the board
   }, []);
+  const { thread: linkedKey } = reviewRoute.useSearch();
   const [cursor, setCursor] = useState<{ key: string | null; index: number }>({
-    key: null,
+    key: linkedKey ?? null,
     index: 0,
   });
-  const keyed = queue.map(entryKey);
+  const keyed = queue.map(reviewEntryKey);
   // Keep the card the user is on; when it leaves the queue, the next one slides into its place.
   const found = cursor.key === null ? -1 : keyed.indexOf(cursor.key);
   const index =
