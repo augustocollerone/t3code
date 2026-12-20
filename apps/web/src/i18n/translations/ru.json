@@ -9233,7 +9233,11 @@
           [
             "term",
             "select",
-            { "cr": "запроса на изменение", "mr": "мерж-реквеста", "other": "пул-реквеста" }
+            {
+              "cr": "запроса на изменение",
+              "mr": "мерж-реквеста",
+              "other": "пул-реквеста"
+            }
           ]
         ],
         "many": [
@@ -9242,7 +9246,11 @@
           [
             "term",
             "select",
-            { "cr": "запросов на изменение", "mr": "мерж-реквестов", "other": "пул-реквестов" }
+            {
+              "cr": "запросов на изменение",
+              "mr": "мерж-реквестов",
+              "other": "пул-реквестов"
+            }
           ]
         ],
         "one": [
@@ -9251,7 +9259,11 @@
           [
             "term",
             "select",
-            { "cr": "запрос на изменение", "mr": "мерж-реквест", "other": "пул-реквест" }
+            {
+              "cr": "запрос на изменение",
+              "mr": "мерж-реквест",
+              "other": "пул-реквест"
+            }
           ]
         ],
         "other": [
@@ -9260,7 +9272,11 @@
           [
             "term",
             "select",
-            { "cr": "запроса на изменение", "mr": "мерж-реквеста", "other": "пул-реквеста" }
+            {
+              "cr": "запроса на изменение",
+              "mr": "мерж-реквеста",
+              "other": "пул-реквеста"
+            }
           ]
         ]
       }
@@ -14686,7 +14702,17 @@
   "ec4bf0bce12d6b9c": "Привязка...",
   "3e42814d5a07cf27": "Привязать",
   "2fa87a620c5db1e0": "Привязать пул-реквест",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " хочет слить в ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " хочет слить в ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Не удалось сохранить доступ для мейнтейнеров",
   "0132728080519974": [
     [
@@ -16468,7 +16494,14 @@
   "90084d8fffa782d8": "Привязан вами",
   "d7ed527e069220cf": "Создан из этого треда",
   "8f6d43742110dd63": "Привязан агентом",
-  "a3d03da7c8b9912e": ["привязан", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "привязан",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Найден в стеке",
   "edd5611a96a67013": "Скрыт",
   "3d6039f3e56f6448": "Ожидание состояния хоста",
@@ -17203,7 +17236,12 @@
     [
       "count",
       "plural",
-      { "few": "секунды", "many": "секунд", "one": "секунда", "other": "секунды" }
+      {
+        "few": "секунды",
+        "many": "секунд",
+        "one": "секунда",
+        "other": "секунды"
+      }
     ]
   ],
   "ec045fc4902f8611": "Интервал проверки провайдеров",
@@ -24407,18 +24445,77 @@
   "eeb1387135b7fac1": "Истекло время ожидания аутентифицированного сеанса после начальной загрузки.",
   "aee0d3fc14ca731a": "Введите токен сопряжения, чтобы продолжить.",
   "819c3ca502415a0b": "Локальное окружение отключено.",
-  "03683f44ac62cae4": "Неизвестный поставщик модели",
-  "d6f79f38195c3115": "Требуется проверка",
-  "e2409a74e480d0c1": "Заблокирован",
+  "593497cbf32afe54": "The native chat appears here.",
+  "126f2dad984fbe7c": "A sub-agent needs your approval",
+  "0023e2429fec1892": "Needs your approval to run a command",
+  "df86d0973b334280": "Needs your approval",
+  "a59ad7c32ac74b45": "Waiting for you to finish a task",
+  "f3e1178af0793912": "Asked you a question",
+  "c0076d49d2bbe3d3": ["Blocked: usage limit resets at ", ["time"]],
+  "c6bf12dc775b2ac3": "Blocked: usage limit reached",
+  "f00cb3d2b4277928": "Blocked: the last run failed",
+  "03ce187c76f79f3c": "Proposed a plan for your review",
+  "a3038c6ee6f2ea4e": "Finished and waiting for your review",
+  "0d58554c588172b4": "Preparing to start",
+  "78c802099cc9a61e": "Waiting for background work",
+  "134906c675b5f6af": [
+    "Working · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 sub-agent",
+        "other": [["count"], " sub-agents"]
+      }
+    ]
+  ],
+  "252688b746fde3da": "A guest left a message",
+  "1247b9070efa702a": ["Idle since ", ["time"]],
+  "bdc0096a3142a496": ["Last request: ", ["gist"]],
+  "97f1b372c651e479": ["Pull request #", ["number"]],
+  "22aa84ee294ce47b": "Untitled project",
+  "b2db918d184514ad": "Agent surface",
+  "738d21bb393edf94": "Chat",
+  "a6b36f5c6de57eb4": "One-pager PDF",
+  "6df1ea6bc820ea5f": "Earlier",
+  "82a03907f87f329b": "Other versions",
+  "0e1af3628a162996": "The path is relative and this thread has no workspace folder to resolve it against.",
+  "441a95613400d1a3": "This kind of link cannot be opened here.",
+  "f9fa05e71a2276f5": "The file is not there anymore.",
+  "64419c6b039ed4f0": "The PDF could not be loaded.",
+  "3221101c38c16210": "Path copied",
+  "88d1b8dd4ecfd5ad": "Open in thread",
+  "8d3ea5354aa06b55": "Thread group",
+  "d0c4fc73831e7f7d": "Project",
+  "d50a06f592984224": "Initiatives",
+  "534408c36200d89e": "No initiative has an active agent.",
+  "1031ae87a02258a7": "More initiatives",
+  "4d76c55c33a91e34": [["count"], " more"],
+  "5a1941106eaa1dbf": "move",
+  "2394d8efa7a5040e": "open",
+  "352724b92091d534": "switch view",
+  "6ea2085f126c9e85": "All initiatives",
+  "f6338fffd95cef8b": "Agent pages",
+  "e530e00d25b0b040": "Prev",
+  "4758d3e7a5b76ec3": [["from"], "–", ["to"], " of ", ["total"]],
+  "7680b3a2dde0aa91": "Next",
+  "bd5b2c2f363b9a0e": "opens the agent in the queue",
+  "f9398b861c5ae582": "Resize the chat pane",
+  "f1baa5eef9efd17b": "This agent finished and left the queue",
+  "676d8cd2696cf164": "Its thread was settled or archived. Move on when you are ready.",
   "f21797fabb6d1701": "Открыть весь тред",
-  "8632b2c3aa0cac64": "Переговорная",
-  "964c626c3e786dbd": "Эта встреча завершена.",
+  "62580a33fad60aa7": [["count"], " snoozed"],
+  "ffb69d136eba33cf": "Show",
+  "adf38442e7fcc26f": "chat or PDF",
+  "5450e398ac962815": "leave chat",
+  "2a1adc374948a52f": "Nothing needs you",
+  "4ecdcbc0659081da": "The agents you snoozed stay out of sight until you bring them back.",
+  "39c2312049ff2a2c": "No agent is in the queue right now.",
+  "449897a5f317451c": "See initiatives",
+  "1f647a817476846c": ["Agent ", ["position"], " of ", ["total"], ": ", ["title"]],
+  "559b9c2584333c37": "View",
+  "4f324e0e2d75d400": "CEO Queue",
   "b66f60e6b0f9c4d6": "Демоагент",
-  "c41df3aa1bf29ad6": "Изменить размер панели чата",
-  "a38f0f9a88e3b947": "Нет подключённых окружений",
-  "7a306dd1d44fa082": "Активных тредов не найдено.",
-  "c2f5c223b16bb80f": "Чтобы использовать переговорные, включите «Группы тредов» в разделе «Эксперименты».",
-  "70da1bfbe84cdcad": "Не удалось загрузить Life World.",
   "79183ccad52902e4": "Ввод терминала",
   "44d5235a44eca3e1": "Прокрутка терминала",
   "b10c32722fb81062": ["Слайд ", ["number"]],
@@ -25284,8 +25381,21 @@
   "a0a40e4f3b7652dd": [["label"], ": записи"],
   "6bfbb7478e35f0f6": "словарь",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" через ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " через ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Не удалось вставить инструкции навыка. Выберите полный локальный файл навыка, доступный для чтения.",
   "c626556267b04869": "Продиктованный текст не отправлен. Сохраните ключи из исходного черновика в защищённом виде или удалите их и повторите отправку.",
@@ -25309,11 +25419,21 @@
     " в настройках контроля версий."
   ],
   "a21254b9f28477f8": ["Аккаунт ", ["label"], " для ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["По умолчанию (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "По умолчанию (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "По умолчанию",
   "9074ac3bf0bf490a": [
     "Этот вход больше не активен, поэтому ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " использует аккаунт по умолчанию."
   ],
   "4e1b110c75783939": "Сбросить переопределение",
@@ -25331,53 +25451,53 @@
   "d474542c17ada902": "Добавить переопределение",
   "8077d6efcae6cf94": "Загрузка issues",
   "cd87cdd348f8dc82": "Не удалось загрузить issues",
-  "f8168dbc39ca6f22": "Этажи",
-  "e0452e92f6badafc": ["Этаж ", ["floor"], " · Агенты: ", ["count"]],
-  "67864aa67a7cc757": [["status"], ": ", ["count"]],
-  "15a217b5cda6e205": "Сменить этаж",
-  "24271e6edf515527": "Ввод в чате",
-  "5e2a2f0a18365d11": "Ввод в мире",
-  "e13305c335b609e4": "Геймпад",
-  "6b7a828bd2a774fb": "Войти в здание",
-  "986c5cb23b632ee0": "Перемещать",
-  "ca9601464002b51d": "Субагенты",
-  "9f0c151bc57039a1": "Вращать",
-  "26c2b3f1a0eb84d8": "Масштаб",
-  "dbd1df6ba1f7b7fa": "Здание",
-  "338757c5e8376351": "Закрыть легенду",
-  "c662b3cfe97094fa": "Закрыть панель",
-  "d87f14c8d9a1e099": "Обзор",
-  "fabf341453338782": "Клавиатура",
-  "69603d6cfdc7c0c7": "Агент работает.",
-  "5f3e8953e469d9d4": "Агенту нужна проверка или подтверждение.",
-  "81419be72f7d4ae5": "Агент остановился и нуждается в помощи.",
-  "c3bae5c718ce45f4": "Агент ждёт задания.",
-  "52e76d927822e00c": "Легенда статусов",
-  "69917ad22f02a778": "Кольцо, луч и шеврон отмечают выбранного агента. Контур отмечает выбранную комнату.",
-  "6fd8b0f580e69288": "Сочетания клавиш",
-  "a3cd89a1186f2666": "Открыть выбранное",
-  "3c1f206d14ad278e": ["За пределами экрана · ", ["title"]],
-  "8613b85ed4d779b1": "Открыть комнату",
-  "ffcfc3d5389fdadb": "Открыть чат",
-  "1385dbf1d12edecf": "Средняя",
-  "64256c074d922fe8": "Участники комнаты",
-  "5220d13d1bc96aa5": "Субагент",
-  "bbbcd5925a43d6dc": ["Родительский агент · ", ["title"]],
-  "35f56e5a2d1dba7b": ["Проект · ", ["name"]],
-  "37da2e5fe7009063": ["Родное здание · ", ["name"]],
   "5fb3990df3b445f5": ["через ", ["harness"]],
-  "512dce384e6db02d": [["title"], " · ", ["status"], " · Требуется одобрение"],
-  "ea8ffb3231be1db1": [["title"], " · ", ["status"]],
-  "4d43d39b619870e4": ["Ещё субагентов: ", ["unidentified"]],
-  "e61021fda6a170db": "Внутри здания",
-  "653d830cecfc736c": "Легенда",
-  "7cbb077c92b90863": "Участники",
+  "bf67a50bcdcc0803": "Prev",
+  "70bddb84d5239de8": "Next",
+  "96667612696cecc5": "Skip",
+  "1e56a9312e653635": "Snooze",
   "cc3845cdd87b877f": "У демо-агентов нет чата. Откройте Life World без деморежима, чтобы начать чат с работающим агентом.",
-  "5b4a1988af778809": "Вернуться в мир",
-  "954e53925efcf3fe": "Перейти к вводу в чате",
-  "9f96336c1ea08fbe": "Сцена Life World",
-  "5a67e67136961081": ["Войти в ", ["building"]],
-  "b8cb803b24621e76": ["Этажей: ", ["floors"]],
-  "cdd8ab9397366da7": ["Этаж ", ["floor"], " из ", ["floors"]],
-  "5c60c66007e91321": "Комнаты"
+  "9ee59ea32d0005e8": "Working",
+  "b082a9c64b2aba5d": "Waiting",
+  "ebce3403e13cca67": "Blocked",
+  "96fa960c615e78eb": "Finished, ready for review",
+  "e2db0db33d7fcd4f": "Blocked, needs your help",
+  "6ec07028b28d4c3f": "Needs you",
+  "82af353aa3bc528d": "Working",
+  "8ad64a5f85d4c3f3": "Idle",
+  "746f47c3588e9f3a": "Unknown provider",
+  "abb8c67201b2dbff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " sub-agent"],
+        "other": [["count"], " sub-agents"]
+      }
+    ]
+  ],
+  "6fa66c66932840ae": ["Waiting ", ["time"]],
+  "2f2ea701220e5166": ["Updated ", ["time"]],
+  "424f34b6d79b2d7e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " idle"],
+        "other": [["count"], " idle"]
+      }
+    ]
+  ],
+  "55bf5b6e91475f5f": "No agents",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " needs you"],
+        "other": [["count"], " need you"]
+      }
+    ]
+  ],
+  "fc43dcb7a2da82bc": "One-pager"
 }

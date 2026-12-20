@@ -5,7 +5,3 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 export function useGltf(url: string) {
   return useLoader(GLTFLoader, url);
 }
-
-export function preloadGltf(url: string): void {
-  useLoader.preload(GLTFLoader, url);
-}

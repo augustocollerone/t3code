@@ -19,7 +19,7 @@ function harnessCompany(driver?: string): Company {
   }
 }
 
-export function modelCompany(slug: string, subProvider?: string, driver?: string): Company {
+function modelCompany(slug: string, subProvider?: string, driver?: string): Company {
   const name = slug.split("/").at(-1) ?? slug;
   if (/^(claude-|fable|opus|sonnet|haiku)/i.test(name)) return "anthropic";
   if (/^(gpt-|o[134](?:\b|_)|codex)/i.test(name)) return "openai";

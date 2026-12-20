@@ -8267,7 +8267,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8276,7 +8280,11 @@
           [
             "term",
             "select",
-            { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "change requests",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -13416,7 +13424,17 @@
   "ec4bf0bce12d6b9c": "Linking...",
   "3e42814d5a07cf27": "Link",
   "2fa87a620c5db1e0": "Link pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " wants to merge into ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to merge into ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0132728080519974": [
     "Failed to copy ",
@@ -15097,7 +15115,14 @@
   "90084d8fffa782d8": "Linked by you",
   "d7ed527e069220cf": "Created from this thread",
   "8f6d43742110dd63": "Linked by the agent",
-  "a3d03da7c8b9912e": ["linked", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "linked",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Found in the stack",
   "edd5611a96a67013": "Dismissed",
   "3d6039f3e56f6448": "Waiting for host state",
@@ -15129,10 +15154,24 @@
   "5f029a6440de2840": "Linked items unavailable",
   "f4c3f09d10b451b3": "The thread's environment is not available.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " linked"], "other": [["count"], " linked"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linked"],
+        "other": [["count"], " linked"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " open"], "other": [["count"], " open"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open"],
+        "other": [["count"], " open"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts",
   "15a560968264b0ed": "Open",
@@ -15823,7 +15862,16 @@
   "e05df18a60c4310e": "Shared policy",
   "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "second", "other": "seconds" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "second",
+        "other": "seconds"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Provider health interval",
   "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
   "4105164e21ea3baf": "Host power monitor",
@@ -22596,18 +22644,77 @@
   "eeb1387135b7fac1": "Timed out waiting for authenticated session after bootstrap.",
   "aee0d3fc14ca731a": "Enter a pairing token to continue.",
   "819c3ca502415a0b": "The local environment is disabled.",
-  "03683f44ac62cae4": "Unknown model provider",
-  "d6f79f38195c3115": "Needs review",
-  "e2409a74e480d0c1": "Blocked",
+  "593497cbf32afe54": "The native chat appears here.",
+  "126f2dad984fbe7c": "A sub-agent needs your approval",
+  "0023e2429fec1892": "Needs your approval to run a command",
+  "df86d0973b334280": "Needs your approval",
+  "a59ad7c32ac74b45": "Waiting for you to finish a task",
+  "f3e1178af0793912": "Asked you a question",
+  "c0076d49d2bbe3d3": ["Blocked: usage limit resets at ", ["time"]],
+  "c6bf12dc775b2ac3": "Blocked: usage limit reached",
+  "f00cb3d2b4277928": "Blocked: the last run failed",
+  "03ce187c76f79f3c": "Proposed a plan for your review",
+  "a3038c6ee6f2ea4e": "Finished and waiting for your review",
+  "0d58554c588172b4": "Preparing to start",
+  "78c802099cc9a61e": "Waiting for background work",
+  "134906c675b5f6af": [
+    "Working · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 sub-agent",
+        "other": [["count"], " sub-agents"]
+      }
+    ]
+  ],
+  "252688b746fde3da": "A guest left a message",
+  "1247b9070efa702a": ["Idle since ", ["time"]],
+  "bdc0096a3142a496": ["Last request: ", ["gist"]],
+  "97f1b372c651e479": ["Pull request #", ["number"]],
+  "22aa84ee294ce47b": "Untitled project",
+  "b2db918d184514ad": "Agent surface",
+  "738d21bb393edf94": "Chat",
+  "a6b36f5c6de57eb4": "One-pager PDF",
+  "6df1ea6bc820ea5f": "Earlier",
+  "82a03907f87f329b": "Other versions",
+  "0e1af3628a162996": "The path is relative and this thread has no workspace folder to resolve it against.",
+  "441a95613400d1a3": "This kind of link cannot be opened here.",
+  "f9fa05e71a2276f5": "The file is not there anymore.",
+  "64419c6b039ed4f0": "The PDF could not be loaded.",
+  "3221101c38c16210": "Path copied",
+  "88d1b8dd4ecfd5ad": "Open in thread",
+  "8d3ea5354aa06b55": "Thread group",
+  "d0c4fc73831e7f7d": "Project",
+  "d50a06f592984224": "Initiatives",
+  "534408c36200d89e": "No initiative has an active agent.",
+  "1031ae87a02258a7": "More initiatives",
+  "4d76c55c33a91e34": [["count"], " more"],
+  "5a1941106eaa1dbf": "move",
+  "2394d8efa7a5040e": "open",
+  "352724b92091d534": "switch view",
+  "6ea2085f126c9e85": "All initiatives",
+  "f6338fffd95cef8b": "Agent pages",
+  "e530e00d25b0b040": "Prev",
+  "4758d3e7a5b76ec3": [["from"], "–", ["to"], " of ", ["total"]],
+  "7680b3a2dde0aa91": "Next",
+  "bd5b2c2f363b9a0e": "opens the agent in the queue",
+  "f9398b861c5ae582": "Resize the chat pane",
+  "f1baa5eef9efd17b": "This agent finished and left the queue",
+  "676d8cd2696cf164": "Its thread was settled or archived. Move on when you are ready.",
   "f21797fabb6d1701": "Open full thread",
-  "8632b2c3aa0cac64": "Meeting room",
-  "964c626c3e786dbd": "This meeting has ended.",
+  "62580a33fad60aa7": [["count"], " snoozed"],
+  "ffb69d136eba33cf": "Show",
+  "adf38442e7fcc26f": "chat or PDF",
+  "5450e398ac962815": "leave chat",
+  "2a1adc374948a52f": "Nothing needs you",
+  "4ecdcbc0659081da": "The agents you snoozed stay out of sight until you bring them back.",
+  "39c2312049ff2a2c": "No agent is in the queue right now.",
+  "449897a5f317451c": "See initiatives",
+  "1f647a817476846c": ["Agent ", ["position"], " of ", ["total"], ": ", ["title"]],
+  "559b9c2584333c37": "View",
+  "4f324e0e2d75d400": "CEO Queue",
   "b66f60e6b0f9c4d6": "Demo agent",
-  "c41df3aa1bf29ad6": "Resize chat pane",
-  "a38f0f9a88e3b947": "No connected environment",
-  "7a306dd1d44fa082": "No active threads found.",
-  "c2f5c223b16bb80f": "Enable Thread groups in Labs to use meeting rooms.",
-  "70da1bfbe84cdcad": "Could not load Life World.",
   "79183ccad52902e4": "Terminal input",
   "44d5235a44eca3e1": "Terminal scrollback",
   "b10c32722fb81062": ["Slide ", ["number"]],
@@ -23431,8 +23538,23 @@
   "a0a40e4f3b7652dd": [["label"], " entries"],
   "6bfbb7478e35f0f6": "dictionary",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" ", "via", " ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
   "c626556267b04869": "Dictation wasn’t sent. Secure or remove the keys in the original draft, then send again.",
@@ -23456,11 +23578,21 @@
     " owner in Source control settings."
   ],
   "a21254b9f28477f8": [["label"], " account for ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Default (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Default (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Default",
   "9074ac3bf0bf490a": [
     "This login is no longer signed in, so ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses the default account."
   ],
   "4e1b110c75783939": "Clear override",
@@ -23478,53 +23610,53 @@
   "d474542c17ada902": "Add override",
   "8077d6efcae6cf94": "Loading issues",
   "cd87cdd348f8dc82": "Could not load issues",
-  "f8168dbc39ca6f22": "Floors",
-  "e0452e92f6badafc": ["Floor ", ["floor"], " · Agents: ", ["count"]],
-  "67864aa67a7cc757": [["status"], ": ", ["count"]],
-  "15a217b5cda6e205": "Change floor",
-  "24271e6edf515527": "Chat has input",
-  "5e2a2f0a18365d11": "World has input",
-  "e13305c335b609e4": "Gamepad",
-  "6b7a828bd2a774fb": "Enter building",
-  "986c5cb23b632ee0": "Pan",
-  "ca9601464002b51d": "Sub-agents",
-  "9f0c151bc57039a1": "Orbit",
-  "26c2b3f1a0eb84d8": "Zoom",
-  "dbd1df6ba1f7b7fa": "Building",
-  "338757c5e8376351": "Close legend",
-  "c662b3cfe97094fa": "Close pane",
-  "d87f14c8d9a1e099": "Overview",
-  "fabf341453338782": "Keyboard",
-  "69603d6cfdc7c0c7": "An agent is running.",
-  "5f3e8953e469d9d4": "The agent needs your review or approval.",
-  "81419be72f7d4ae5": "The agent stopped and needs help.",
-  "c3bae5c718ce45f4": "The agent is waiting for work.",
-  "52e76d927822e00c": "Status legend",
-  "69917ad22f02a778": "A ring, beam and chevron mark the selected agent. An outline marks the selected room.",
-  "6fd8b0f580e69288": "Shortcuts",
-  "a3cd89a1186f2666": "Open selection",
-  "3c1f206d14ad278e": ["Off screen · ", ["title"]],
-  "8613b85ed4d779b1": "Open room",
-  "ffcfc3d5389fdadb": "Open chat",
-  "1385dbf1d12edecf": "Medium",
-  "64256c074d922fe8": "Room members",
-  "5220d13d1bc96aa5": "Sub-agent",
-  "bbbcd5925a43d6dc": ["Parent · ", ["title"]],
-  "35f56e5a2d1dba7b": ["Project · ", ["name"]],
-  "37da2e5fe7009063": ["Home · ", ["name"]],
   "5fb3990df3b445f5": ["via ", ["harness"]],
-  "512dce384e6db02d": [["title"], " · ", ["status"], " · Approval needed"],
-  "ea8ffb3231be1db1": [["title"], " · ", ["status"]],
-  "4d43d39b619870e4": [["unidentified"], " more sub-agents"],
-  "e61021fda6a170db": "Interior",
-  "653d830cecfc736c": "Legend",
-  "7cbb077c92b90863": "Members",
+  "bf67a50bcdcc0803": "Prev",
+  "70bddb84d5239de8": "Next",
+  "96667612696cecc5": "Skip",
+  "1e56a9312e653635": "Snooze",
   "cc3845cdd87b877f": "Demo agents have no chat. Open Life World without demo mode to chat with a live agent.",
-  "5b4a1988af778809": "Return to world",
-  "954e53925efcf3fe": "Give chat input",
-  "9f96336c1ea08fbe": "Life World scene",
-  "5a67e67136961081": ["Enter ", ["building"]],
-  "b8cb803b24621e76": [["floors"], " floors"],
-  "cdd8ab9397366da7": ["Floor ", ["floor"], " of ", ["floors"]],
-  "5c60c66007e91321": "Rooms"
+  "9ee59ea32d0005e8": "Working",
+  "b082a9c64b2aba5d": "Waiting",
+  "ebce3403e13cca67": "Blocked",
+  "96fa960c615e78eb": "Finished, ready for review",
+  "e2db0db33d7fcd4f": "Blocked, needs your help",
+  "6ec07028b28d4c3f": "Needs you",
+  "82af353aa3bc528d": "Working",
+  "8ad64a5f85d4c3f3": "Idle",
+  "746f47c3588e9f3a": "Unknown provider",
+  "abb8c67201b2dbff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " sub-agent"],
+        "other": [["count"], " sub-agents"]
+      }
+    ]
+  ],
+  "6fa66c66932840ae": ["Waiting ", ["time"]],
+  "2f2ea701220e5166": ["Updated ", ["time"]],
+  "424f34b6d79b2d7e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " idle"],
+        "other": [["count"], " idle"]
+      }
+    ]
+  ],
+  "55bf5b6e91475f5f": "No agents",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " needs you"],
+        "other": [["count"], " need you"]
+      }
+    ]
+  ],
+  "fc43dcb7a2da82bc": "One-pager"
 }

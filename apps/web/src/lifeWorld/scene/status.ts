@@ -1,8 +1,8 @@
-import type { AgentStatus, Company, WorldAgent } from "../model";
+import type { AgentStatus, Company } from "../model";
 
 export const STATUSES: ReadonlyArray<AgentStatus> = ["working", "needs_review", "blocked", "idle"];
 
-/** Signal colours, AA on the dark HUD. Shared by the 3D beacons, tags and the DOM HUD. */
+/** Signal colours of the briefing room robots and screens. */
 export const STATUS_COLOR: Record<AgentStatus, string> = {
   working: "#34d399",
   needs_review: "#fbbf24",
@@ -10,29 +10,7 @@ export const STATUS_COLOR: Record<AgentStatus, string> = {
   idle: "#94a3b8",
 };
 
-/** Canvas text inside the WebGL scene (plain English, see the HUD for translated copy). */
-export const STATUS_TAG: Record<AgentStatus, string> = {
-  working: "WORKING",
-  needs_review: "NEEDS REVIEW",
-  blocked: "BLOCKED",
-  idle: "IDLE",
-};
-
-export const ALERT_STATUSES: ReadonlySet<AgentStatus> = new Set(["needs_review", "blocked"]);
-
-export type StatusCounts = Record<AgentStatus, number>;
-
-export function emptyCounts(): StatusCounts {
-  return { working: 0, needs_review: 0, blocked: 0, idle: 0 };
-}
-
-export function statusCounts(agents: Iterable<Pick<WorldAgent, "status">>): StatusCounts {
-  const counts = emptyCounts();
-  for (const agent of agents) counts[agent.status]++;
-  return counts;
-}
-
-export interface CompanyStyle {
+interface CompanyStyle {
   readonly mark: string;
   /** Badge colour, AA against the dark plate. */
   readonly color: string;

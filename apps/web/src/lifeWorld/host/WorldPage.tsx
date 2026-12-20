@@ -1,98 +1,78 @@
+import { threadKey } from "@t3tools/client-runtime/state/entities";
+import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
+import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
-import { ArrowRightIcon, Building2Icon, GripVerticalIcon } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-
+import { BotIcon } from "lucide-react";
+import {
+  lazy,
+  Suspense,
+  use,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+} from "react";
 import { isCommandPaletteOpen } from "~/commandPaletteBus";
-import { RenderErrorBoundary } from "~/components/RenderErrorBoundary";
+import ChatView from "~/components/ChatView";
+import { PoppedOutThreadState } from "~/components/ThreadPopoutHost";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
+import { BackgroundThreadContext } from "~/components/chat/backgroundThread";
 import type { ChatComposerHandle } from "~/components/chat/ChatComposer";
 import { ESCAPE_LAYER_SELECTOR } from "~/components/chat/composerFocusRedirect";
-import { Button } from "~/components/ui/button";
-import { Kbd } from "~/components/ui/kbd";
+import { AttachmentFilePreview } from "~/components/files/AttachmentFilePreview";
+import { FileSurfaceLoading } from "~/components/files/fileSurfaceChrome";
 import { SidebarInset, useSidebar } from "~/components/ui/sidebar";
+import { ComposerHandleContext, type ComposerHandleRef } from "~/composerHandleContext";
 import { isContextMenuOpen } from "~/contextMenuFallback";
 import { isElectron } from "~/env";
-import { useResizeDrag } from "~/hooks/useResizeDrag";
-import { buildDemoModel } from "../demo/demoModel";
-import { useWorldModel } from "../feed/useWorldModel";
-import type { FocusTarget, WorldModel } from "../model";
-import { FocusPane } from "./FocusPane";
-import { useInputOwnership } from "../scene/hud/HintBar";
+import { useHiddenThreadKeys, useProject, useQuietThreadShell } from "~/state/entities";
+import { useEnvironmentShellHasSnapshot } from "~/state/shell";
+import { useThreadPopout } from "~/threadPopoutStore";
+import { buildThreadRouteParams } from "~/threadRoutes";
+import type { AgentBrief, OnePager, WorldBrief } from "../brief/types";
+import { buildDemoBrief } from "../demo/demoBrief";
+import { resolveOnePager } from "../feed/onePagerSource";
+import { useLiveSummary } from "../feed/useLiveSummary";
+import { useThreadOnePagers } from "../feed/useThreadOnePagers";
+import { useWorldBrief } from "../feed/useWorldBrief";
+import type { ThreadRef } from "../model";
+import {
+  AgentPaneView,
+  OnePagerUnavailable,
+  type AgentPaneProps,
+  type DetailProps,
+} from "./AgentPane";
+import { mergeOnePagers } from "./calmLogic";
+import { CalmWorld, type CalmLocation } from "./CalmWorld";
 
-const WorldScene = lazy(() => import("../scene/WorldScene"));
-const WIDTH_KEY = "lifeWorld.chatWidth";
+const PdfViewer = lazy(() => import("~/components/files/PdfViewer"));
 const RESTORE_SIDEBAR = "lifeWorld.restoreSidebar";
-const MIN_WIDTH = 420;
 
-function readWidth() {
-  try {
-    const width = Number(localStorage.getItem(WIDTH_KEY));
-    if (Number.isFinite(width) && width >= MIN_WIDTH) return width;
-  } catch {}
-  return "38%";
+export interface WorldSearch {
+  readonly demo?: number;
+  readonly view?: "initiatives";
+  readonly initiative?: string;
+  readonly agent?: string;
 }
 
-function ResizablePane({ children }: { children: ReactNode }) {
-  const gt = useGT();
-  const [width, setWidth] = useState(readWidth);
-  const commit = (value: number) => {
-    setWidth(value);
-    try {
-      localStorage.setItem(WIDTH_KEY, String(value));
-    } catch {}
+function scoped(ref: ThreadRef): ScopedThreadRef {
+  return {
+    environmentId: EnvironmentId.make(ref.environmentId),
+    threadId: ThreadId.make(ref.threadId),
   };
-  const { ref: handleRef, ...resize } = useResizeDrag<HTMLButtonElement>((event) => {
-    const pane = event.currentTarget.parentElement;
-    if (!pane?.parentElement) return null;
-    return {
-      width: pane.getBoundingClientRect().width,
-      edge: "left",
-      bounds: { min: MIN_WIDTH, max: pane.parentElement.clientWidth * 0.72 },
-      resize(next) {
-        pane.style.width = `${next}px`;
-        return next;
-      },
-      finish: commit,
-    };
-  });
+}
+
+/** Escape and page keys stay with any T3 popup, palette or menu that is open. */
+function nativeLayerOpen(composer: ComposerHandleRef | null) {
   return (
-    <div
-      className="relative flex min-h-0 min-w-[min(420px,100%)] max-w-[72%] shrink-0 flex-col border-l border-border bg-background max-sm:h-[55%] max-sm:min-w-full max-sm:border-t max-sm:border-l-0"
-      style={{ width }}
-    >
-      <button
-        type="button"
-        aria-label={gt`Resize chat pane`}
-        className="absolute inset-y-0 -left-1.5 z-10 flex w-3 touch-none cursor-col-resize items-center justify-center text-info-foreground hover:bg-info/25 focus-visible:bg-info/30 max-sm:hidden"
-        ref={handleRef}
-        onPointerDown={resize.onPointerDown}
-        onPointerMove={resize.onPointerMove}
-        onPointerUp={resize.onPointerUp}
-        onPointerCancel={resize.onPointerCancel}
-        onLostPointerCapture={resize.onLostPointerCapture}
-        onDoubleClick={() => {
-          setWidth("38%");
-          try {
-            localStorage.removeItem(WIDTH_KEY);
-          } catch {}
-        }}
-        onKeyDown={(event) => {
-          const pane = event.currentTarget.parentElement;
-          if (!pane?.parentElement || (event.key !== "ArrowLeft" && event.key !== "ArrowRight"))
-            return;
-          event.preventDefault();
-          const next = pane.clientWidth + (event.key === "ArrowLeft" ? 32 : -32);
-          commit(Math.max(MIN_WIDTH, Math.min(next, pane.parentElement.clientWidth * 0.72)));
-        }}
-      >
-        <GripVerticalIcon className="shrink-0 bg-background" />
-      </button>
-      {children}
-    </div>
+    composer?.current?.isModelPickerOpen() === true ||
+    isCommandPaletteOpen() ||
+    isContextMenuOpen() ||
+    document.querySelector(ESCAPE_LAYER_SELECTOR) !== null
   );
 }
 
-export function WorldPage({ demo }: { demo: number | undefined }) {
+export function WorldPage({ search }: { search: WorldSearch }) {
   const { open, isMobile, setOpen } = useSidebar();
   const [restore] = useState(() => {
     if (open && !isMobile) return true;
@@ -116,142 +96,208 @@ export function WorldPage({ demo }: { demo: number | undefined }) {
       } catch {}
     };
   }, [restore, setOpen]);
-  return demo === undefined ? (
-    <LiveWorld />
-  ) : (
-    <World key={demo} model={buildDemoModel(demo)} connected />
+  return (
+    <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
+      {search.demo === undefined ? (
+        <LiveWorld search={search} />
+      ) : (
+        <World key={search.demo} brief={buildDemoBrief(search.demo)} search={search} />
+      )}
+    </SidebarInset>
   );
 }
 
-function LiveWorld() {
-  const { model, connected } = useWorldModel();
-  return <World model={model} connected={connected} />;
+function LiveWorld({ search }: { search: WorldSearch }) {
+  return <World brief={useWorldBrief()} search={search} />;
 }
 
-function World({ model, connected }: { model: WorldModel; connected: boolean }) {
-  const gt = useGT();
-  const [focus, setFocus] = useState<FocusTarget | null>(null);
-  const [chatActive, setChatActive] = useState(false);
-  const scene = useRef<HTMLDivElement>(null);
-  const pane = useRef<HTMLElement>(null);
+function PageHeader(props: ComponentPropsWithoutRef<"header">) {
+  return <WorkspacePageHeader electron={isElectron} {...props} />;
+}
+
+function World({ brief, search }: { brief: WorldBrief; search: WorldSearch }) {
+  const navigate = useNavigate();
   const composer = useRef<ChatComposerHandle>(null);
-  const activateWorld = () => {
-    setChatActive(false);
-    const world = scene.current?.querySelector<HTMLElement>('[data-lw~="root"]');
-    world?.focus({ preventScroll: true });
+  const location: CalmLocation = {
+    view: search.view ?? "queue",
+    initiative: search.initiative,
+    agent: search.agent,
   };
-  const activateChat = () => {
-    if (!pane.current) return;
-    setChatActive(true);
-    const member = pane.current.querySelector<HTMLElement>("[data-room-member]");
-    (member ?? pane.current).focus({ preventScroll: true });
-    composer.current?.focusAtEnd();
+  const onNavigate = (next: CalmLocation, replace: boolean) =>
+    void navigate({
+      to: "/world",
+      replace,
+      search: {
+        ...(search.demo === undefined ? {} : { demo: search.demo }),
+        ...(next.view === "initiatives" ? { view: "initiatives" as const } : {}),
+        ...(next.view === "initiatives" && next.initiative ? { initiative: next.initiative } : {}),
+        ...(next.agent ? { agent: next.agent } : {}),
+      },
+    });
+  const openThread = (agent: AgentBrief) => {
+    if (agent.ref.environmentId === "demo") return;
+    void navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(scoped(agent.ref)),
+    });
   };
-  const select = (target: FocusTarget | null) => {
-    setFocus(target);
-    if (!target) activateWorld();
-    else if (chatActive) pane.current?.focus({ preventScroll: true });
-  };
-  const empty = model.buildings.every((building) => !building.agents.length);
-  const hint = !connected
-    ? gt`No connected environment`
-    : empty
-      ? gt`No active threads found.`
-      : !model.groupsEnabled
-        ? gt`Enable Thread groups in Labs to use meeting rooms.`
-        : null;
-  const worldLabel = gt`Life World`;
-  const ownership = useInputOwnership(chatActive);
-  const paneLabel = focus?.kind === "group" ? gt`Meeting room` : gt`Chat`;
   return (
-    <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
-      <WorkspacePageHeader electron={isElectron} className="gap-2 border-b border-border">
-        <Building2Icon className="size-5 shrink-0 text-info-foreground" />
-        <h1 className="shrink-0 font-semibold tracking-tight 2xl:text-lg">{worldLabel}</h1>
-        {hint && (
-          <span role="status" className="truncate text-sm text-muted-foreground 2xl:text-base">
-            {hint}
-          </span>
-        )}
-        {focus && (
-          <div className="ms-auto">
-            <Button size="lg" variant="outline" onClick={chatActive ? activateWorld : activateChat}>
-              <span className={chatActive ? "text-warning-foreground" : "text-info-foreground"}>
-                {ownership}
-              </span>
-              <Kbd variant="tv">{chatActive ? "Esc" : "Tab"}</Kbd>
-              <ArrowRightIcon />
-              <span>{chatActive ? gt`Return to world` : gt`Give chat input`}</span>
-            </Button>
-          </div>
-        )}
-      </WorkspacePageHeader>
-      <div className="relative flex min-h-0 min-w-0 flex-1 max-sm:flex-col">
-        <div
-          ref={scene}
-          className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-black text-white outline-none"
-          onPointerDownCapture={() => {
-            if (chatActive) activateWorld();
+    <ComposerHandleContext value={composer}>
+      <CalmWorld
+        brief={brief}
+        location={location}
+        onNavigate={onNavigate}
+        Pane={LivePane}
+        Detail={LiveDetail}
+        onOpenThread={openThread}
+        Header={PageHeader}
+        keyboardHeld={() => nativeLayerOpen(composer)}
+      />
+    </ComposerHandleContext>
+  );
+}
+
+function LiveDetail({ agent, children }: DetailProps) {
+  const summary = useLiveSummary(agent);
+  const older = useThreadOnePagers(agent.ref.environmentId === "demo" ? null : agent.ref);
+  return children({ summary, onePagers: mergeOnePagers(agent.onePagers, older) });
+}
+
+function LivePane(props: AgentPaneProps) {
+  const composer = use(ComposerHandleContext);
+  const renderPdf = (onePager: OnePager) => (
+    <LivePdf onePager={onePager} agent={props.agent} onOpenThread={props.onOpenThread} />
+  );
+  const chat =
+    props.agent.ref.environmentId === "demo" ? (
+      <DemoChat />
+    ) : (
+      <LiveThread threadRef={scoped(props.agent.ref)} onOpenFull={props.onOpenThread} />
+    );
+  return (
+    <AgentPaneView
+      {...props}
+      chat={chat}
+      renderPdf={renderPdf}
+      holdsEscape={() => nativeLayerOpen(composer)}
+    />
+  );
+}
+
+function DemoChat() {
+  const gt = useGT();
+  return (
+    <div className="m-auto grid max-w-sm justify-items-center gap-3 px-6 text-center">
+      <BotIcon className="size-8 text-muted-foreground" aria-hidden />
+      <h3 className="text-lg font-semibold">{gt`Demo agent`}</h3>
+      <p role="status" className="text-muted-foreground">
+        {gt`Demo agents have no chat. Open Life World without demo mode to chat with a live agent.`}
+      </p>
+    </div>
+  );
+}
+
+function LivePdf({
+  onePager,
+  agent,
+  onOpenThread,
+}: {
+  onePager: OnePager;
+  agent: AgentBrief;
+  onOpenThread: () => void;
+}) {
+  const demo = agent.ref.environmentId === "demo";
+  const shell = useQuietThreadShell(demo ? null : scoped(agent.ref));
+  const project = useProject(
+    shell ? { environmentId: shell.environmentId, projectId: shell.projectId } : null,
+  );
+  const source = resolveOnePager(onePager, agent.ref, {
+    workspaceRoot: shell?.worktreePath ?? project?.workspaceRoot ?? null,
+  });
+  switch (source.kind) {
+    case "unavailable":
+      return (
+        <OnePagerUnavailable
+          onePager={onePager}
+          reason={source.reason}
+          onOpenThread={onOpenThread}
+        />
+      );
+    case "demo":
+    case "url":
+      return (
+        <Suspense fallback={<FileSurfaceLoading />}>
+          <PdfViewer
+            key={source.url}
+            src={source.url}
+            title={onePager.name}
+            positionKey={source.url}
+          />
+        </Suspense>
+      );
+    case "attachment":
+      return (
+        <AttachmentFilePreview
+          key={source.attachmentId}
+          name={onePager.name}
+          mimeType="application/pdf"
+          sizeBytes={source.sizeBytes}
+          asset={{
+            environmentId: EnvironmentId.make(source.environmentId),
+            attachmentId: source.attachmentId,
           }}
-        >
-          <RenderErrorBoundary
-            fallback={<p role="alert" className="p-6">{gt`Could not load Life World.`}</p>}
-          >
-            <Suspense fallback={<p role="status" className="p-6">{gt`Loading…`}</p>}>
-              <WorldScene
-                model={model}
-                focus={focus}
-                onFocus={select}
-                inputActive={!chatActive}
-                onRequestChatInput={activateChat}
-                onRequestWorldInput={activateWorld}
-              />
-            </Suspense>
-          </RenderErrorBoundary>
-        </div>
-        {focus && (
-          <ResizablePane>
-            <aside
-              ref={pane}
-              tabIndex={-1}
-              data-side-chat-pane=""
-              data-lw="theme"
-              aria-label={paneLabel}
-              className="relative flex min-h-0 flex-1 flex-col overflow-hidden outline-none"
-              data-input-active={chatActive || undefined}
-              onFocusCapture={() => setChatActive(true)}
-              onPointerDownCapture={() => setChatActive(true)}
-              onClick={(event) => {
-                const doc = event.currentTarget.ownerDocument;
-                if (doc.activeElement === doc.body && doc.getSelection()?.isCollapsed)
-                  activateChat();
-              }}
-              onKeyDown={(event) => {
-                if (
-                  event.key !== "Escape" ||
-                  event.defaultPrevented ||
-                  event.nativeEvent.isComposing ||
-                  event.nativeEvent.keyCode === 229 ||
-                  event.altKey ||
-                  event.ctrlKey ||
-                  event.metaKey ||
-                  event.shiftKey ||
-                  composer.current?.isModelPickerOpen() ||
-                  isCommandPaletteOpen() ||
-                  isContextMenuOpen() ||
-                  event.currentTarget.ownerDocument.querySelector(ESCAPE_LAYER_SELECTOR)
-                )
-                  return;
-                event.preventDefault();
-                event.stopPropagation();
-                activateWorld();
-              }}
-            >
-              <FocusPane model={model} target={focus} composer={composer} onFocus={select} />
-            </aside>
-          </ResizablePane>
-        )}
-      </div>
-    </SidebarInset>
+          threadRef={scoped(agent.ref)}
+        />
+      );
+    case "workspace-file":
+      return (
+        <AttachmentFilePreview
+          key={source.path}
+          name={onePager.name}
+          mimeType="application/pdf"
+          sizeBytes={0}
+          asset={{
+            environmentId: EnvironmentId.make(source.environmentId),
+            resource: {
+              _tag: "media-file",
+              threadId: ThreadId.make(source.threadId),
+              path: source.path,
+            },
+          }}
+          threadRef={scoped(agent.ref)}
+        />
+      );
+  }
+}
+
+function LiveThread({
+  threadRef,
+  onOpenFull,
+}: {
+  threadRef: ScopedThreadRef;
+  onOpenFull: () => void;
+}) {
+  const gt = useGT();
+  const hidden = useHiddenThreadKeys().has(threadKey(threadRef));
+  const shell = useQuietThreadShell(hidden ? null : threadRef);
+  const snapshotLoaded = useEnvironmentShellHasSnapshot(threadRef.environmentId);
+  const poppedOut = useThreadPopout(threadRef) !== undefined;
+  const panel = { hostRef: threadRef, openToolDiff: onOpenFull, runShellCommand: onOpenFull };
+  if (poppedOut && !hidden) return <PoppedOutThreadState threadRef={threadRef} />;
+  if (!shell || shell.deletedAt)
+    return (
+      <p className="p-4 text-muted-foreground" role="status">
+        {snapshotLoaded ? gt`This thread is no longer there.` : gt`Loading the thread…`}
+      </p>
+    );
+  return (
+    <BackgroundThreadContext value>
+      <ChatView
+        environmentId={threadRef.environmentId}
+        threadId={threadRef.threadId}
+        routeKind="server"
+        embedded={panel}
+      />
+    </BackgroundThreadContext>
   );
 }

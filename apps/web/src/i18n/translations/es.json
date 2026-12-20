@@ -8406,7 +8406,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8415,7 +8419,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -13627,7 +13635,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0132728080519974": [
     "No se pudo copiar el enlace de la ",
@@ -15285,7 +15303,14 @@
   "90084d8fffa782d8": "Vinculada por ti",
   "d7ed527e069220cf": "Creada desde este hilo",
   "8f6d43742110dd63": "Vinculada por el agente",
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "edd5611a96a67013": "Descartada",
   "3d6039f3e56f6448": "Esperando el estado del host",
@@ -15318,10 +15343,24 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
@@ -16014,7 +16053,16 @@
   "e05df18a60c4310e": "Política compartida",
   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
   "4105164e21ea3baf": "Monitor de energía del host",
@@ -22884,18 +22932,77 @@
   "eeb1387135b7fac1": "Se agotó el tiempo de espera de la sesión autenticada tras el arranque.",
   "aee0d3fc14ca731a": "Introduce un token de emparejamiento para continuar.",
   "819c3ca502415a0b": "El entorno local está desactivado.",
-  "03683f44ac62cae4": "Proveedor de modelo desconocido",
-  "d6f79f38195c3115": "Necesita revisión",
-  "e2409a74e480d0c1": "Bloqueado",
+  "593497cbf32afe54": "Aquí aparece el chat nativo.",
+  "126f2dad984fbe7c": "Un subagente necesita tu aprobación",
+  "0023e2429fec1892": "Necesita tu aprobación para ejecutar un comando",
+  "df86d0973b334280": "Necesita tu aprobación",
+  "a59ad7c32ac74b45": "Espera que termines una tarea",
+  "f3e1178af0793912": "Te hizo una pregunta",
+  "c0076d49d2bbe3d3": ["Bloqueado: el límite de uso se renueva a las ", ["time"]],
+  "c6bf12dc775b2ac3": "Bloqueado: se alcanzó el límite de uso",
+  "f00cb3d2b4277928": "Bloqueado: la última ejecución falló",
+  "03ce187c76f79f3c": "Propuso un plan para que lo revises",
+  "a3038c6ee6f2ea4e": "Terminó y espera tu revisión",
+  "0d58554c588172b4": "Preparándose para empezar",
+  "78c802099cc9a61e": "Esperando trabajo en segundo plano",
+  "134906c675b5f6af": [
+    "Trabajando · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 subagente",
+        "other": [["count"], " subagentes"]
+      }
+    ]
+  ],
+  "252688b746fde3da": "Un invitado dejó un mensaje",
+  "1247b9070efa702a": ["En reposo desde ", ["time"]],
+  "bdc0096a3142a496": ["Último pedido: ", ["gist"]],
+  "97f1b372c651e479": ["Pull request #", ["number"]],
+  "22aa84ee294ce47b": "Proyecto sin título",
+  "b2db918d184514ad": "Vista del agente",
+  "738d21bb393edf94": "Chat",
+  "a6b36f5c6de57eb4": "One-pager PDF",
+  "6df1ea6bc820ea5f": "Anteriores",
+  "82a03907f87f329b": "Otras versiones",
+  "0e1af3628a162996": "La ruta es relativa y este hilo no tiene una carpeta de trabajo para resolverla.",
+  "441a95613400d1a3": "Este tipo de enlace no se puede abrir aquí.",
+  "f9fa05e71a2276f5": "El archivo ya no está.",
+  "64419c6b039ed4f0": "No se pudo cargar el PDF.",
+  "3221101c38c16210": "Ruta copiada",
+  "88d1b8dd4ecfd5ad": "Abrir en el hilo",
+  "8d3ea5354aa06b55": "Grupo de hilos",
+  "d0c4fc73831e7f7d": "Proyecto",
+  "d50a06f592984224": "Iniciativas",
+  "534408c36200d89e": "Ninguna iniciativa tiene un agente activo.",
+  "1031ae87a02258a7": "Más iniciativas",
+  "4d76c55c33a91e34": [["count"], " más"],
+  "5a1941106eaa1dbf": "mover",
+  "2394d8efa7a5040e": "abrir",
+  "352724b92091d534": "cambiar vista",
+  "6ea2085f126c9e85": "Todas las iniciativas",
+  "f6338fffd95cef8b": "Páginas de agentes",
+  "e530e00d25b0b040": "Anterior",
+  "4758d3e7a5b76ec3": [["from"], "–", ["to"], " de ", ["total"]],
+  "7680b3a2dde0aa91": "Siguiente",
+  "bd5b2c2f363b9a0e": "abre el agente en la cola",
+  "f9398b861c5ae582": "Cambiar el tamaño del panel de chat",
+  "f1baa5eef9efd17b": "Este agente terminó y salió de la cola",
+  "676d8cd2696cf164": "Su hilo se resolvió o se archivó. Continúa cuando quieras.",
   "f21797fabb6d1701": "Abrir el hilo completo",
-  "8632b2c3aa0cac64": "Sala de reuniones",
-  "964c626c3e786dbd": "La reunión terminó.",
+  "62580a33fad60aa7": ["Pospuestos: ", ["count"]],
+  "ffb69d136eba33cf": "Mostrar",
+  "adf38442e7fcc26f": "chat o PDF",
+  "5450e398ac962815": "salir del chat",
+  "2a1adc374948a52f": "Nadie te necesita",
+  "4ecdcbc0659081da": "Los agentes que pospusiste quedan ocultos hasta que los vuelvas a mostrar.",
+  "39c2312049ff2a2c": "No hay ningún agente en la cola ahora.",
+  "449897a5f317451c": "Ver iniciativas",
+  "1f647a817476846c": ["Agente ", ["position"], " de ", ["total"], ": ", ["title"]],
+  "559b9c2584333c37": "Vista",
+  "4f324e0e2d75d400": "Cola del CEO",
   "b66f60e6b0f9c4d6": "Agente de demostración",
-  "c41df3aa1bf29ad6": "Cambiar el tamaño del panel de chat",
-  "a38f0f9a88e3b947": "Ningún entorno conectado",
-  "7a306dd1d44fa082": "No se encontraron hilos activos.",
-  "c2f5c223b16bb80f": "Activa «Grupos de hilos» en Experimentos para usar las salas de reuniones.",
-  "70da1bfbe84cdcad": "No se pudo cargar Life World.",
   "79183ccad52902e4": "Entrada de la terminal",
   "44d5235a44eca3e1": "Historial de desplazamiento de la terminal",
   "b10c32722fb81062": ["Diapositiva ", ["number"]],
@@ -23739,8 +23846,21 @@
   "a0a40e4f3b7652dd": ["Entradas del ", ["label"]],
   "6bfbb7478e35f0f6": "diccionario",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" a través de ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
   "c626556267b04869": "No se envió el dictado. Guarda de forma segura o elimina las claves del borrador original y vuelve a enviarlo.",
@@ -23764,11 +23884,21 @@
     " en la configuración de Control de versiones."
   ],
   "a21254b9f28477f8": ["Cuenta de ", ["label"], " para ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Predeterminada (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Predeterminada (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Predeterminada",
   "9074ac3bf0bf490a": [
     "Este inicio de sesión ya no está activo, así que ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " usa la cuenta predeterminada."
   ],
   "4e1b110c75783939": "Quitar anulación",
@@ -23786,53 +23916,53 @@
   "d474542c17ada902": "Añadir anulación",
   "8077d6efcae6cf94": "Cargando issues",
   "cd87cdd348f8dc82": "No se pudieron cargar las issues",
-  "f8168dbc39ca6f22": "Plantas",
-  "e0452e92f6badafc": ["Planta ", ["floor"], " · Agentes: ", ["count"]],
-  "67864aa67a7cc757": [["status"], ": ", ["count"]],
-  "15a217b5cda6e205": "Cambiar de planta",
-  "24271e6edf515527": "El chat tiene el foco",
-  "5e2a2f0a18365d11": "El mundo tiene el foco",
-  "e13305c335b609e4": "Mando",
-  "6b7a828bd2a774fb": "Entrar al edificio",
-  "986c5cb23b632ee0": "Desplazar",
-  "ca9601464002b51d": "Subagentes",
-  "9f0c151bc57039a1": "Girar",
-  "26c2b3f1a0eb84d8": "Zoom",
-  "dbd1df6ba1f7b7fa": "Edificio",
-  "338757c5e8376351": "Cerrar leyenda",
-  "c662b3cfe97094fa": "Cerrar panel",
-  "d87f14c8d9a1e099": "Vista general",
-  "fabf341453338782": "Teclado",
-  "69603d6cfdc7c0c7": "Hay un agente trabajando.",
-  "5f3e8953e469d9d4": "El agente necesita tu revisión o aprobación.",
-  "81419be72f7d4ae5": "El agente se detuvo y necesita ayuda.",
-  "c3bae5c718ce45f4": "El agente espera una tarea.",
-  "52e76d927822e00c": "Leyenda de estados",
-  "69917ad22f02a778": "Un anillo, un haz de luz y un chevrón señalan al agente seleccionado. Un contorno señala la sala seleccionada.",
-  "6fd8b0f580e69288": "Atajos",
-  "a3cd89a1186f2666": "Abrir selección",
-  "3c1f206d14ad278e": ["Fuera de pantalla · ", ["title"]],
-  "8613b85ed4d779b1": "Abrir sala",
-  "ffcfc3d5389fdadb": "Abrir chat",
-  "1385dbf1d12edecf": "Mediana",
-  "64256c074d922fe8": "Miembros de la sala",
-  "5220d13d1bc96aa5": "Subagente",
-  "bbbcd5925a43d6dc": ["Agente principal · ", ["title"]],
-  "35f56e5a2d1dba7b": ["Proyecto · ", ["name"]],
-  "37da2e5fe7009063": ["Edificio de origen · ", ["name"]],
   "5fb3990df3b445f5": ["mediante ", ["harness"]],
-  "512dce384e6db02d": [["title"], " · ", ["status"], " · Se requiere aprobación"],
-  "ea8ffb3231be1db1": [["title"], " · ", ["status"]],
-  "4d43d39b619870e4": [["unidentified"], " subagentes más"],
-  "e61021fda6a170db": "Interior",
-  "653d830cecfc736c": "Leyenda",
-  "7cbb077c92b90863": "Miembros",
+  "bf67a50bcdcc0803": "Anterior",
+  "70bddb84d5239de8": "Siguiente",
+  "96667612696cecc5": "Saltar",
+  "1e56a9312e653635": "Posponer",
   "cc3845cdd87b877f": "Los agentes de demostración no tienen chat. Abre Life World sin el modo de demostración para hablar con un agente activo.",
-  "5b4a1988af778809": "Volver al mundo",
-  "954e53925efcf3fe": "Pasar el foco al chat",
-  "9f96336c1ea08fbe": "Escena de Life World",
-  "5a67e67136961081": ["Entrar en ", ["building"]],
-  "b8cb803b24621e76": [["floors"], " plantas"],
-  "cdd8ab9397366da7": ["Planta ", ["floor"], " de ", ["floors"]],
-  "5c60c66007e91321": "Salas"
+  "9ee59ea32d0005e8": "Trabajando",
+  "b082a9c64b2aba5d": "Esperando",
+  "ebce3403e13cca67": "Bloqueado",
+  "96fa960c615e78eb": "Terminó, listo para revisar",
+  "e2db0db33d7fcd4f": "Bloqueado, necesita tu ayuda",
+  "6ec07028b28d4c3f": "Te necesita",
+  "82af353aa3bc528d": "Trabajando",
+  "8ad64a5f85d4c3f3": "En reposo",
+  "746f47c3588e9f3a": "Proveedor desconocido",
+  "abb8c67201b2dbff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagente"],
+        "other": [["count"], " subagentes"]
+      }
+    ]
+  ],
+  "6fa66c66932840ae": ["Esperando hace ", ["time"]],
+  "2f2ea701220e5166": ["Actualizado ", ["time"]],
+  "424f34b6d79b2d7e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " en reposo"],
+        "other": [["count"], " en reposo"]
+      }
+    ]
+  ],
+  "55bf5b6e91475f5f": "Sin agentes",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " te necesita"],
+        "other": [["count"], " te necesitan"]
+      }
+    ]
+  ],
+  "fc43dcb7a2da82bc": "One-pager"
 }

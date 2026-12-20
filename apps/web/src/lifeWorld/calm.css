@@ -1,0 +1,54 @@
+/* Life World chrome stays dark in both T3 themes. Native T3 surfaces (chat, PDF) sit outside
+   [data-lw-calm] and keep the app theme. The app's own variables are remapped here so the
+   components/ui controls inside the chrome draw dark too. */
+[data-lw-root] {
+  --lw-bg: #07090c;
+  --lw-panel: #0c1016;
+  --lw-raised: #131922;
+  --lw-border: #273142;
+  --lw-border-strong: #3a4659;
+  --lw-text: #e6ebf1;
+  --lw-muted: #a4afbd;
+  --lw-subtle: #8b97a6;
+  --lw-accent: #22d3ee;
+  --lw-amber: #fbbf24;
+  --lw-red: #f87171;
+  --lw-green: #34d399;
+}
+
+[data-lw-calm] {
+  --background: var(--lw-bg);
+  --foreground: var(--lw-text);
+  --card: var(--lw-panel);
+  --card-foreground: var(--lw-text);
+  --popover: var(--lw-raised);
+  --popover-foreground: var(--lw-text);
+  --primary: var(--lw-accent);
+  --primary-foreground: #031216;
+  --secondary: var(--lw-raised);
+  --secondary-foreground: var(--lw-text);
+  --muted: var(--lw-raised);
+  --muted-foreground: var(--lw-muted);
+  --contrast-muted-foreground: var(--lw-muted);
+  --accent: #1a2230;
+  --accent-foreground: var(--lw-text);
+  --border: var(--lw-border);
+  --input: var(--lw-border-strong);
+  --ring: var(--lw-accent);
+  --warning-foreground: var(--lw-amber);
+  --control-radius: 2px;
+  --radius: 2px;
+
+  color-scheme: dark;
+  color: var(--lw-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lw-calm] *,
+  [data-lw-calm] *::before,
+  [data-lw-calm] *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,5 +1,5 @@
 /**
- * PBR materials of the agent robot and the desk pet. The GLB materials are replaced by name
+ * PBR materials of the agent robot. The GLB materials are replaced by name
  * (`LW_Agent*`), with the same values as assets/blender/agents/robot.py, so every robot can carry
  * its own provider trim, display colour and dimming.
  */
