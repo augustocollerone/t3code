@@ -17,9 +17,9 @@ export const ROOM_SIGN_TOP = 3.05;
 /** Three-quarter view from the front, high enough that back rows clear the front rows. */
 export const INTERIOR_VIEW: Record<BuildingKind, { readonly yaw: number; readonly pitch: number }> =
   {
-    workshop: { yaw: 0.22, pitch: 0.96 },
-    office: { yaw: -0.22, pitch: 0.96 },
-    home: { yaw: 0.22, pitch: 0.96 },
+    workshop: { yaw: 0.09, pitch: 0.91 },
+    office: { yaw: -0.09, pitch: 0.91 },
+    home: { yaw: 0.09, pitch: 0.91 },
   };
 
 /** Range the user can orbit (offsets from the view) and zoom (distance factor). */
@@ -100,6 +100,7 @@ export function interiorPose(
   view: Viewport,
   out: OrbitPose,
   signs: ReadonlyArray<{ readonly x: number; readonly z: number }> = [],
+  safe: SafeArea = INTERIOR_SAFE,
 ): OrbitPose {
   const base = INTERIOR_VIEW[kind];
   const pitch = clamp(
@@ -118,7 +119,7 @@ export function interiorPose(
     base.yaw + yawOff,
     pitch,
     view,
-    INTERIOR_SAFE,
+    safe,
     out,
     target ? [] : tops,
   );

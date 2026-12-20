@@ -7,9 +7,9 @@ import type { CityLayout } from "../city/cityLayout";
 import { overviewFrame, overviewLimits } from "../city/cityLayout";
 import { badgeAnchorHeight } from "../city/stack";
 import { recordFrame } from "../perf/perf";
-import { useRuntime, useSceneApi } from "../state/context";
+import { useReducedMotion, useRuntime, useSceneApi } from "../state/context";
 import { indexModel } from "../state/modelIndex";
-import type { SceneRuntime } from "../state/runtime";
+import { measureHud, type SceneRuntime } from "../state/runtime";
 import type { SceneMode, SceneState, SceneStore } from "../state/store";
 import {
   applyZoom,
@@ -38,6 +38,7 @@ interface Rig {
   goal: OrbitPose;
   saved: OrbitPose;
   base: OrbitPose;
+  close: OrbitPose;
   /** The user moved the overview camera: stop reframing it when the pane or floors change. */
   moved: boolean;
   sig: number;
@@ -76,8 +77,10 @@ function stepRig(
   width: number,
   height: number,
   delta: number,
+  reduced: boolean,
 ) {
   recordFrame(delta);
+  measureHud(runtime, `${width}x${height}`);
   const dt = Math.min(delta, 0.1);
   const s = store.getState();
   const a = runtime.analog;
@@ -93,23 +96,28 @@ function stepRig(
 
   const fov = camera instanceof PerspectiveCamera ? camera.fov : 40;
   const view = { width, height, fov };
-  const frame = (out: OrbitPose) => {
+  const frame = (out: OrbitPose, target: FrameTarget | null = null) => {
     if (!building || !slot) return;
     const o = rig.off;
     const offset = KINDS[building.kind].interiorOffset;
-    const rooms = s.plans[building.id]?.floors[s.floor]?.rooms ?? [];
+    const floor = s.plans[building.id]?.floors[s.floor];
+    const rooms = floor?.rooms ?? [];
+    const backRow = !rooms.length && floor?.desks.some((d) => d.agentKey && d.cell.row === 0);
     const signs = rooms.map((r) => ({ x: r.center[0], z: r.center[2] - r.depth / 2 + 0.25 }));
     interiorPose(
       slot,
       building.kind,
       offset,
       s.floor,
-      frameTarget(s),
+      target,
       o.yaw,
       o.pitch,
       view,
       out,
       signs,
+      runtime.safeArea && backRow && !target
+        ? { ...runtime.safeArea, top: runtime.safeArea.top + Math.min(height * 0.095, 106) }
+        : runtime.safeArea,
     );
   };
 
@@ -176,10 +184,22 @@ function stepRig(
     o.dist = applyZoom(o.dist, a.zoom, impZoom, dt, lim.distMin, lim.distMax);
     frame(rig.base);
     copyPose(rig.base, g);
+    // Opening chat changes the viewport already. Centre on its subject only when
+    // the user zooms in, so the other seats stay reachable at the default zoom.
+    const target = o.dist < 1 ? frameTarget(s) : null;
+    if (target) {
+      frame(rig.close, target);
+      const mix = (1 - o.dist) / (1 - lim.distMin);
+      g.tx += (rig.close.tx - g.tx) * mix;
+      g.ty += (rig.close.ty - g.ty) * mix;
+      g.tz += (rig.close.tz - g.tz) * mix;
+      g.pitch += (rig.close.pitch - g.pitch) * mix;
+    }
     g.dist = rig.base.dist * o.dist;
   }
 
-  dampPose(rig.cur, g, FLY_LAMBDA, dt);
+  if (reduced) copyPose(g, rig.cur);
+  else dampPose(rig.cur, g, FLY_LAMBDA, dt);
   orbitPosition(rig.cur, rig.pos);
   camera.position.set(rig.pos.x, rig.pos.y, rig.pos.z);
   camera.lookAt(rig.cur.tx, rig.cur.ty, rig.cur.tz);
@@ -193,6 +213,7 @@ const pose = (): OrbitPose => ({ tx: 0, ty: 0, tz: 0, yaw: 0, pitch: 0.7, dist: 
  * or the host's focus and its neighbours; orbit and zoom within limits, no pan.
  */
 export function CameraRig({ layout }: { layout: CityLayout }) {
+  const reduced = useReducedMotion();
   const camera = useThree((s) => s.camera);
   const store = useSceneApi();
   const runtime = useRuntime();
@@ -204,6 +225,7 @@ export function CameraRig({ layout }: { layout: CityLayout }) {
     goal: pose(),
     saved: pose(),
     base: pose(),
+    close: pose(),
     moved: false,
     sig: -1,
     anchors: {},
@@ -212,7 +234,7 @@ export function CameraRig({ layout }: { layout: CityLayout }) {
     pan: { x: 0, y: 0, z: 0 },
   });
   useFrame(({ size }, delta) =>
-    stepRig(rig.current, store, runtime, layout, camera, size.width, size.height, delta),
+    stepRig(rig.current, store, runtime, layout, camera, size.width, size.height, delta, reduced),
   );
   return null;
 }

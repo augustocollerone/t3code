@@ -16,18 +16,13 @@ export function FloorCrew({ building, fx }: { building: WorldBuilding; fx: Build
   const seats = seatsOnFloor(plan, floor);
   const agents = new Map<string, WorldAgent>(building.agents.map((a) => [a.key, a]));
   const rooms = new Map<string, PlanRoom>((plan.floors[floor]?.rooms ?? []).map((r) => [r.id, r]));
-  let focusedKey: string | null = null;
-  if (focus && focus.kind !== "group") {
-    const owner = focus.kind === "pet" ? focus.parentKey : focus.key;
-    if (plan.seats[owner]?.floor === floor) focusedKey = focus.key;
-  }
   return (
     <Crew
       seats={seats}
       agents={agents}
       rooms={rooms}
       target={target}
-      focusedKey={focusedKey}
+      focus={focus}
       accent={KINDS[building.kind].accent}
       fx={fx}
     />

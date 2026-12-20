@@ -10,7 +10,7 @@ import { FloorCrew } from "../crew/FloorCrew";
 import { BuildingInterior } from "../interior/BuildingInterior";
 import { createClip } from "../interior/clipping";
 import { CUTAWAY } from "../interior/cutaway";
-import { useRuntime, useScene, useSceneApi } from "../state/context";
+import { useReducedMotion, useRuntime, useScene, useSceneApi } from "../state/context";
 import { buildingFx } from "../state/runtime";
 import type { BuildingFx } from "../state/runtime";
 import type { SceneStore } from "../state/store";
@@ -108,6 +108,7 @@ export function Building({ building, slot }: { building: WorldBuilding; slot: Ci
   const kind = KINDS[building.kind];
   const store = useSceneApi();
   const runtime = useRuntime();
+  const reduced = useReducedMotion();
   const fx = buildingFx(runtime, building.id);
   const floors = useScene((s) => s.plans[building.id]?.floors.length ?? 1);
   const open = useScene((s) => s.mode === "interior" && s.buildingId === building.id);
@@ -143,8 +144,8 @@ export function Building({ building, slot }: { building: WorldBuilding; slot: Ci
       refs.current,
       bracket,
       hovered.current,
-      state.clock.elapsedTime,
-      Math.min(delta, 0.1),
+      reduced ? 0 : state.clock.elapsedTime,
+      reduced ? 2 : Math.min(delta, 0.1),
     );
   });
 

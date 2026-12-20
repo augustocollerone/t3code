@@ -24,6 +24,7 @@ import { layoutTags, tagText, overlaps } from "./tags";
 import type { Rect } from "./tags";
 
 interface Props {
+  confirmed: boolean;
   members: Member[];
   rooms: ReadonlyMap<string, PlanRoom>;
   pets: PetPlacement[];
@@ -95,7 +96,9 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
   let signs: PlanRoom[] = [];
   let flags: PetPlacement[] = [];
   let dirty = true;
-  function sync({ members, pets, overflow, rooms }: Props) {
+  let confirmed = false;
+  function sync({ members, pets, overflow, rooms, confirmed: hasFocus }: Props) {
+    confirmed = hasFocus;
     signs = Array.from(rooms.values());
     labels = [];
     let big = 0;
@@ -103,7 +106,7 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
       const full = selected || focused;
       const text = tagText(agent, full);
       const x = full ? big++ * 380 : (i % 4) * 256;
-      const y = full ? 320 : Math.floor(i / 4) * 40;
+      const y = full ? 450 : Math.floor(i / 4) * 62;
       const tile = atlas.cell(x, y, JSON.stringify([text, focused, selected]), (ctx) =>
         paintTag(ctx, text, full, focused, selected ? accent : "#8cecff"),
       );
@@ -133,7 +136,7 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
       if (!p.selected && !p.focused) continue;
       const tile = atlas.cell(
         mini++ * 260,
-        405,
+        525,
         JSON.stringify([p.title, p.status, p.selected]),
         (ctx) => paintPet(ctx, p.title, p.status, p.selected ? accent : "#8cecff"),
       );
@@ -147,7 +150,7 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
       });
     }
     for (const [i, o] of overflow.entries()) {
-      const tile = atlas.cell((i % 16) * 64, 480 + Math.floor(i / 16) * 32, String(o.more), (ctx) =>
+      const tile = atlas.cell((i % 16) * 64, 590 + Math.floor(i / 16) * 32, String(o.more), (ctx) =>
         paintOverflow(ctx, o.more),
       );
       labels.push({ point: o.position, tile, dim: o.dim, priority: 2, radius: 0 });
@@ -177,23 +180,6 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
     effect.setXYZ(i, alpha, angle, motion);
   }
   let panels: Rect[] = [];
-  function measurePanels() {
-    const root = runtime.hud.root;
-    if (!root) return [];
-    const origin = root.getBoundingClientRect();
-    const elements = root.querySelectorAll(
-      '[data-lw~="bhead"],[data-lw~="target-card"],[data-lw~="rail"]',
-    );
-    return Array.from(elements, (el) => {
-      const box = el.getBoundingClientRect();
-      return {
-        x: Math.floor(box.left - origin.left),
-        y: Math.floor(box.top - origin.top),
-        w: Math.ceil(box.width) + 1,
-        h: Math.ceil(box.height) + 1,
-      };
-    });
-  }
   const previous = new Matrix4();
   const matrix = new Matrix4();
   const v = new Vector4();
@@ -215,17 +201,19 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
       .multiply(mesh.matrixWorld);
     if (
       !dirty &&
+      panels === runtime.panels &&
       viewport.x === width &&
       viewport.y === height &&
       matrix.elements.every((n, i) => Math.abs(n - previous.elements[i]!) < 0.0001)
     )
       return;
-    if (dirty || viewport.x !== width || viewport.y !== height) panels = measurePanels();
+    panels = runtime.panels;
     previous.copy(matrix);
     dirty = false;
     viewport.set(width, height);
     mesh.count = 0;
     const scale = uiScale(width, height);
+    const dense = width < 1400 && labels.length > 13;
     const obstacles: Rect[] = [...panels];
     const bodies: Rect[] = [];
     // RoomSign is a world-sized billboard at the back of each table.
@@ -246,7 +234,7 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
         (label.radius * height * camera.projectionMatrix.elements[5]!) / (2 * v.w),
       );
       const selected = label.priority === 4;
-      const icon = Math.round((selected ? 40 : 29) * scale);
+      const icon = Math.round((selected ? 46 : dense ? 31 : 36) * scale);
       const markerY = y - radius - icon / 2 - 3;
       if (radius) {
         obstacles.push({ x: x - radius, y: y - radius, w: radius * 2, h: radius * 2 });
@@ -257,7 +245,7 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
         }
       }
       const s = scale * (label.priority >= 3 ? 1.25 : 1);
-      const w = Math.round(label.tile.w * s);
+      const w = Math.round(label.tile.w * s * (dense && label.priority < 3 ? 0.83 : 1));
       const h = Math.round(label.tile.h * s);
       const anchor = radius ? markerY - icon / 2 - 4 : y + h / 2;
       requests.push({
@@ -283,7 +271,7 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
       const w = left + Math.ceil(icon * (selected ? 0.75 : 0.55));
       const top = { x: cx - left, y: item.markerY - icon / 2, w, h: icon };
       const choices = [top];
-      if (!selected) {
+      if (!selected || top.y < runtime.badgeBounds.top) {
         for (const side of [-1, 1])
           choices.push({
             ...top,
@@ -291,7 +279,10 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
             y: cy - radius,
           });
       }
-      const marker = choices.find((box) => !obstacles.some((o) => overlaps(box, o, 1))) ?? top;
+      const marker =
+        choices.find(
+          (box) => box.y >= runtime.badgeBounds.top && !obstacles.some((o) => overlaps(box, o, 1)),
+        ) ?? top;
       item.markerX = marker.x + left;
       item.markerY = marker.y + icon / 2;
       item.x += item.markerX - cx;
@@ -300,26 +291,33 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
     }
     const bounds = {
       x: Math.round(18 * scale),
-      y: Math.round(90 * scale),
+      y: Math.ceil(runtime.badgeBounds.top),
       w: width - Math.round(36 * scale),
-      h: height - Math.round(190 * scale),
+      h: Math.floor(runtime.badgeBounds.bottom) - Math.ceil(runtime.badgeBounds.top),
     };
-    const placed = layoutTags(requests, bounds, obstacles, Math.ceil(5 * scale), bodies);
+    const placed = layoutTags(
+      requests,
+      bounds,
+      obstacles,
+      dense ? 3 : Math.ceil(5 * scale),
+      bodies,
+    );
     for (const { tag, rect: r } of placed) {
       const x = Math.max(r.x + 8, Math.min(r.x + r.w - 8, tag.markerX));
       const y = Math.max(r.y, Math.min(r.y + r.h, tag.markerY));
-      const endY =
-        y > tag.cy && Math.abs(x - tag.cx) < tag.radius ? tag.cy + tag.radius : tag.markerY;
-      const dx = x - tag.markerX,
+      const below = y > tag.cy;
+      const endX = below ? tag.cx : tag.markerX;
+      const endY = below ? tag.cy + tag.radius : tag.markerY;
+      const dx = x - endX,
         dy = y - endY;
       if (tag.radius && Math.hypot(dx, dy) > tag.icon * 0.6)
         quad(
           atlas.line,
-          (x + tag.markerX) / 2,
+          (x + endX) / 2,
           (y + endY) / 2,
           Math.hypot(dx, dy),
           3 * scale,
-          tag.label.dim ? 0.4 : 0.92,
+          tag.label.dim ? (confirmed ? 0.35 : 0.68) : 0.92,
           Math.atan2(dy, dx),
         );
     }
@@ -344,14 +342,21 @@ function createPlates(gl: WebGLRenderer, accent: string, runtime: SceneRuntime) 
           markerY,
           icon,
           icon,
-          label.dim ? 0.62 : 1,
+          label.dim && confirmed ? 0.62 : 1,
           0,
           label.status === "needs_review" ? 1 : 0,
         );
       }
       if (label.priority === 4)
         quad(atlas.arrow, markerX, markerY, icon * 1.35, icon * 0.75, 1, 0, 2);
-      quad(label.tile, r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label.dim ? 0.35 : 1);
+      quad(
+        label.tile,
+        r.x + r.w / 2,
+        r.y + r.h / 2,
+        r.w,
+        r.h,
+        label.dim ? (confirmed ? 0.35 : 0.8) : 1,
+      );
     }
     rect.needsUpdate = region.needsUpdate = effect.needsUpdate = true;
   }

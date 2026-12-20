@@ -12,6 +12,7 @@ export function HintBar({ legendOpen }: { legendOpen: boolean }) {
   const gt = useGT();
   const runtime = useRuntime();
   const mode = useScene((s) => s.mode);
+  const selectable = useScene((s) => s.target !== null);
   const focused = useScene((s) => s.host.focus !== null);
   const inputActive = useScene((s) => s.host.inputActive);
   const available = useScene((s) => s.buildingId !== null);
@@ -56,7 +57,7 @@ export function HintBar({ legendOpen }: { legendOpen: boolean }) {
           </>
         ) : (
           <>
-            <ButtonPrompt action="move" label={gt`Select`} />
+            {selectable && <ButtonPrompt action="move" label={gt`Select`} />}
             {multiFloor && (
               <span data-lw="mobile-floor-prompt">
                 <ButtonPrompt action="floor" label={gt`Change floor`} />

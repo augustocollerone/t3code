@@ -103,7 +103,7 @@ const SCREEN_SETS: ReadonlyArray<ReadonlyArray<ScreenKind>> = [
 ];
 
 /** Free desks and empty chairs: dimmed so taken seats stand out. */
-const FREE_SHADE = 0.3;
+const FREE_SHADE = 0.17;
 /** Glass partitions of a meeting room: the back wall, the sides and the knee-high front. */
 const ROOM_WALL = { back: 2.1, side: 1.15, front: 0.42, door: 1.1 };
 
@@ -283,6 +283,12 @@ function deskModule(
   const h = hash(d.id);
   const draw = () =>
     k.at(f.x, f.y, f.z, f.yaw, () => {
+      if (!d.agentKey) {
+        // Unassigned stations are parked with the chair tucked in and displays folded.
+        k.at(0, 0, 0.36, 0, () => chair(k, style.seat, style.seatFrame));
+        desk(k, { w: DESK_WIDTH, d: DESK_DEPTH, top: "fabric", frame: "fabric" });
+        return;
+      }
       chair(k, style.seat, style.seatFrame, style.edge);
       desk(k, {
         w: DESK_WIDTH,
@@ -522,8 +528,8 @@ function table(k: Kit, room: PlanRoom, style: DeskStyle): void {
   const top = y + DESK_HEIGHT;
   k.oval(style.top, cx, top - 0.06, cz, rx, rz, 0.06, 40);
   k.oval("accent", cx, top - 0.075, cz, rx + 0.012, rz + 0.012, 0.018, 40);
-  k.oval(style.frame, cx, y + 0.02, cz, 0.24, 0.24, DESK_HEIGHT - 0.08, 12);
-  k.oval(style.frame, cx, y, cz, Math.min(rx, 0.55), Math.min(rz, 0.55), 0.03, 20);
+  k.oval(style.frame, cx, y + 0.02, cz, 0.21, 0.21, DESK_HEIGHT - 0.08, 12);
+  k.oval(style.frame, cx, y, cz, Math.min(rx * 0.5, 0.55), Math.min(rz * 0.5, 0.55), 0.03, 20);
   k.oval("dark", cx, top, cz, 0.2, 0.2, 0.025, 16);
   k.oval("accent", cx, top + 0.025, cz, 0.12, 0.12, 0.006, 16);
   k.screen(cx, top + 0.012, cz, rx * 1.15, rz * 1.15, 0, {

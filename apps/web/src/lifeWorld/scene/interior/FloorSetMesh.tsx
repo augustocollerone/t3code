@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import type { BufferGeometry, Group, MeshBasicMaterial, WebGLRenderer } from "three";
 import type { BuildingKind } from "../../model";
 import type { PlanFloor, PlanSeat } from "../../layout";
+import { useReducedMotion } from "../state/context";
 import type { BuildingFx } from "../state/runtime";
 import { riseLevel } from "./cutaway";
 import { buildFloorSet } from "./floorSet";
@@ -53,11 +54,13 @@ function stepFloorSet(
   fx: BuildingFx,
   mats: InteriorMaterials,
   gl: WebGLRenderer,
-  t: number,
+  time: number,
+  reduced: boolean,
 ): void {
   if (!group) return;
-  if (last.born < 0) last.born = t;
-  const enter = smooth(Math.min((t - last.born) / FLOOR_SWITCH_S, 1));
+  if (last.born < 0) last.born = time;
+  const enter = reduced ? 1 : smooth(Math.min((time - last.born) / FLOOR_SWITCH_S, 1));
+  const t = reduced ? 0 : time;
   const rise = riseLevel(fx.cut) * enter;
   group.visible = rise > 0.002;
   if (rise !== last.rise) {
@@ -115,6 +118,7 @@ export function FloorSetMesh({
   mats: InteriorMaterials;
   fx: BuildingFx;
 }) {
+  const reduced = useReducedMotion();
   const set = buildLitFloor(kind, floor, seats, offset, palette);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- frees the merged GPU geometry of this floor
   useEffect(() => () => disposeSet(set), [set]);
@@ -122,7 +126,7 @@ export function FloorSetMesh({
   const group = useRef<Group>(null);
   const last = useRef<StepState>({ rise: -1, born: -1, elevation: floor.elevation });
   useFrame((state) =>
-    stepFloorSet(group.current, last.current, fx, mats, gl, state.clock.elapsedTime),
+    stepFloorSet(group.current, last.current, fx, mats, gl, state.clock.elapsedTime, reduced),
   );
   return (
     <group ref={group} visible={false} name={`Floor_Set_${floor.index}`}>

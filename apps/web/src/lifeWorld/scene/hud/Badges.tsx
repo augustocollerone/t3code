@@ -4,7 +4,7 @@ import { useGT } from "gt-react";
 import type { WorldBuilding } from "../../model";
 import { KINDS } from "../buildingKinds";
 import { useRuntime, useScene, useSceneApi } from "../state/context";
-import { badgeSlot, measureBadge, registerBadge } from "../state/runtime";
+import { focusWorld, badgeSlot, measureBadge, registerBadge } from "../state/runtime";
 import { statusCounts } from "../status";
 import { pad2 } from "./stats";
 import { StatusCounts } from "./StatusCounts";
@@ -27,6 +27,7 @@ function Badge({ building }: { building: WorldBuilding }) {
     [runtime, building.id],
   );
   const agents = building.agents.length;
+  const counts = statusCounts(building.agents);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- re-measures the DOM badge after its content changed, for the projector's clamping
   useLayoutEffect(() => measureBadge(badgeSlot(runtime, building.id)));
   return (
@@ -41,7 +42,10 @@ function Badge({ building }: { building: WorldBuilding }) {
         aria-label={gt`Enter ${{ building: building.title }}`}
         data-lw="badge-card"
         onPointerEnter={() => store.getState().selectBuilding(building.id)}
-        onClick={() => store.getState().enterBuilding(building.id)}
+        onClick={() => {
+          focusWorld(runtime);
+          store.getState().enterBuilding(building.id);
+        }}
       >
         <span data-lw="badge-head">
           <span data-lw="crumb-code mono">{kind.code}</span>
@@ -58,7 +62,7 @@ function Badge({ building }: { building: WorldBuilding }) {
             </span>
           )}
         </span>
-        <StatusCounts counts={statusCounts(building.agents)} compact />
+        <StatusCounts counts={counts} compact />
       </button>
       <span data-lw="badge-stem" aria-hidden />
     </div>

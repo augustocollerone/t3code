@@ -32,62 +32,65 @@ function panel(ctx: Context, w: number, h: number, border: string, stroke: numbe
 
 export function paintTag(ctx: Context, text: Text, full: boolean, focus: boolean, accent: string) {
   const { model, harness, count, company, title, group, status, visitor, approval } = text;
-  const h = full ? 66 : 36;
-  const modelStart = full ? 14 : 59;
+  const h = full ? 68 : 58;
   const vendor = COMPANY_STYLE[company];
-  ctx.font = font(full ? 20 : 21);
-  const modelWidth = Math.min(ctx.measureText(model).width, full ? 178 : 139);
-  ctx.font = font(16);
-  const harnessWidth = Math.min(ctx.measureText(harness).width, full ? 100 : 59);
+  const titleStart = focus ? 62 : 34;
+  const modelStart = 13;
+  const titleFont = font(full ? 22 : 20);
+  const modelFont = font(20);
+  ctx.font = modelFont;
+  const modelWidth = Math.min(ctx.measureText(model).width, full ? 178 : 148);
+  ctx.font = font(18);
+  const harnessWidth = Math.min(ctx.measureText(harness).width, 123);
   ctx.font = mono(20);
   const countWidth = count ? ctx.measureText(count).width + 9 : 0;
   const extras = (approval ? 15 : 0) + (visitor ? 22 : 0);
-  const labelWidth =
-    modelStart + modelWidth + harnessWidth + countWidth + extras + (full ? 33 : 0) + 11;
-  ctx.font = font(21);
-  const titleStart = focus ? 62 : 34;
+  const fixed = modelStart + countWidth + extras + 42;
+  const labelWidth = modelWidth + harnessWidth + fixed;
+  ctx.font = titleFont;
   const w = Math.ceil(
     Math.min(
-      full ? 360 : 256,
-      Math.max(labelWidth, full ? titleStart + ctx.measureText(title).width + 14 : 0),
+      full ? 360 : 250,
+      Math.max(labelWidth, titleStart + ctx.measureText(title).width + 12),
     ),
   );
-  panel(ctx, w, h, full ? accent : "#778ba8", full ? 2.5 : 1);
+  panel(ctx, w, h, full ? accent : "#778ba8", full ? 3 : 1);
+  if (full) {
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, w, 34);
+  }
   if (group) {
     ctx.fillStyle = groupColor(group);
     ctx.fillRect(0, 0, 5, h);
   }
-  dot(ctx, full ? 19 : 16, 18, full ? 6 : 5.5, STATUS_COLOR[status]);
-  if (full) {
-    if (focus) {
-      ctx.fillStyle = "#8cecff";
-      fillPath(ctx, new Path2D("M32 10H52V24H42L36 29V24H32Z"));
-      ctx.fillStyle = "#081526";
-      ctx.fillRect(36, 15, 12, 3);
-    }
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(title, titleStart, 26, w - titleStart - 11);
+  if (full) dot(ctx, 19, 17, 9, "#071225");
+  dot(ctx, 19, full ? 17 : 16, 7, STATUS_COLOR[status]);
+  if (focus) {
+    ctx.fillStyle = "#081526";
+    fillPath(ctx, new Path2D("M32 10H52V24H42L36 29V24H32Z"));
+    ctx.fillStyle = accent;
+    ctx.fillRect(36, 15, 12, 3);
   }
-  const baseline = full ? 55 : 25;
-  const available = w - modelStart - 11 - countWidth - extras - (full ? 33 : 0);
-  const harnessSize = Math.min(harnessWidth, Math.max(0, available - 82));
+  ctx.fillStyle = full ? "#050a16" : "#ffffff";
+  ctx.fillText(title, titleStart, full ? 25 : 23, w - titleStart - 10);
+  const baseline = h - 11;
+  const available = w - fixed;
+  const harnessSize = Math.min(harnessWidth, Math.max(0, available - Math.min(modelWidth, 118)));
   const modelSize = Math.min(modelWidth, available - harnessSize);
-  let x = modelStart;
-  ctx.fillStyle = "#f3f7ff";
-  ctx.font = font(full ? 20 : 21);
-  ctx.fillText(model, x, baseline, modelSize);
-  x += modelSize;
-  const badgeX = full ? x + 7 : 28;
+  ctx.fillStyle = "#e0ecff";
+  ctx.font = modelFont;
+  ctx.fillText(model, modelStart, baseline, modelSize);
+  const badgeX = modelStart + modelSize + 7;
   ctx.fillStyle = vendor.color;
-  ctx.fillRect(badgeX, baseline - 19, 24, 24);
+  ctx.fillRect(badgeX, baseline - 18, 23, 23);
   ctx.fillStyle = vendor.ink;
   ctx.font = "900 18px system-ui";
   ctx.textAlign = "center";
-  ctx.fillText(vendor.mark, badgeX + 12, baseline, 23);
+  ctx.fillText(vendor.mark, badgeX + 11.5, baseline, 23);
   ctx.textAlign = "left";
-  if (full) x += 33;
+  let x = badgeX + 25;
   if (harnessSize) {
-    ctx.font = font(16);
+    ctx.font = font(18);
     ctx.fillStyle = "#c0cee8";
     ctx.fillText(harness, x, baseline, harnessSize);
     x += harnessSize;
@@ -138,9 +141,10 @@ const glyphs = {
 function paintGlyph(ctx: Context, status: AgentStatus) {
   const color = STATUS_COLOR[status];
   const dark = "#050b18";
-  const solid = status === "blocked" || status === "needs_review";
+  const solid = status !== "idle";
   const path = new Path2D(status === "blocked" ? "M11 1H25L35 11V25L25 35H11L1 25V11Z" : "");
-  if (status !== "blocked") path.arc(18, 18, 16, 0, Math.PI * 2);
+  if (status === "working") path.roundRect(1, 3, 34, 30, 5);
+  if (status === "needs_review" || status === "idle") path.arc(18, 18, 16, 0, Math.PI * 2);
   ctx.strokeStyle = solid ? dark : color;
   ctx.lineWidth = 2;
   ctx.fillStyle = solid ? color : dark;

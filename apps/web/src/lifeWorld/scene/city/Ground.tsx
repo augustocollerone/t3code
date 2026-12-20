@@ -1,4 +1,5 @@
 import { Grid } from "@react-three/drei";
+import { useReducedMotion } from "../state/context";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { BufferGeometry, Float32BufferAttribute, Object3D } from "three";
@@ -155,7 +156,10 @@ function movePackets(
 /** Packets travel plaza → road → building while that building has a working agent. */
 function DataFlow({ spurs, active }: { spurs: ReadonlyArray<Spur>; active: ReadonlySet<string> }) {
   const meshes = useRef<Array<Mesh | null>>([]);
-  useFrame((state) => movePackets(meshes.current, spurs, active, state.clock.elapsedTime));
+  const reduced = useReducedMotion();
+  useFrame((state) =>
+    movePackets(meshes.current, spurs, active, reduced ? 0 : state.clock.elapsedTime),
+  );
   return (
     <group>
       {spurs.flatMap((s, bi) =>

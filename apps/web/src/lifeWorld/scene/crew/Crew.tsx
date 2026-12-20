@@ -1,9 +1,10 @@
 import { useGLTF } from "@react-three/drei";
-import { Component, Suspense, useSyncExternalStore } from "react";
+import { Component, Suspense } from "react";
 import type { ReactNode } from "react";
-import type { WorldAgent } from "../../model";
+import type { FocusTarget, WorldAgent } from "../../model";
 import { MAX_DESK_PETS, CELLS_PER_FLOOR } from "../../layout";
 import type { PlanRoom, PlanSeat } from "../../layout";
+import { useReducedMotion } from "../state/context";
 import type { BuildingFx } from "../state/runtime";
 import type { SceneTarget } from "../state/store";
 import { AGENT_MODEL, AGENT_LOD_MODEL, PET_MODEL } from "./agentModel";
@@ -33,27 +34,15 @@ export interface CrewProps {
   readonly rooms: ReadonlyMap<string, PlanRoom>;
   /** The scene cursor. */
   readonly target: SceneTarget | null;
-  /** Agent or pet key the host has focused, when it is on this floor. */
-  readonly focusedKey: string | null;
+  readonly focus: FocusTarget | null;
   readonly accent: string;
   readonly fx: BuildingFx;
 }
 
-function mediaQuery() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)");
-}
-function subscribeMotion(update: () => void) {
-  const query = mediaQuery();
-  query.addEventListener("change", update);
-  return () => query.removeEventListener("change", update);
-}
-function prefersReducedMotion() {
-  return mediaQuery().matches;
-}
-
-export function Crew({ seats, agents, rooms, target, focusedKey, accent, fx }: CrewProps) {
-  const reduced = useSyncExternalStore(subscribeMotion, prefersReducedMotion);
+export function Crew({ seats, agents, rooms, target, focus, accent, fx }: CrewProps) {
+  const reduced = useReducedMotion();
   const members: Member[] = [];
+  const focusedKey = focus && focus.kind !== "group" ? focus.key : null;
   for (const seat of seats) {
     const agent = agents.get(seat.agentKey);
     if (!agent) continue;
@@ -64,7 +53,8 @@ export function Crew({ seats, agents, rooms, target, focusedKey, accent, fx }: C
         ? seat.roomId === target.roomId
         : target?.kind === "pet" && target.parentKey === agent.key;
     const dim =
-      !!(target || focusedKey) &&
+      !!(target || focus) &&
+      !(focus?.kind === "group" && focus.groupId === agent.groupId) &&
       !selected &&
       !focused &&
       !active &&
@@ -92,6 +82,7 @@ export function Crew({ seats, agents, rooms, target, focusedKey, accent, fx }: C
           reduced={reduced}
         />
         <Nameplates
+          confirmed={!!focus}
           members={members}
           pets={pets}
           overflow={overflow}

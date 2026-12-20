@@ -25,14 +25,14 @@ export interface Member {
   dim: boolean;
 }
 
-function makeActor({ agent, seat, selected, focused }: Member, full: AgentAsset, low: AgentAsset) {
+function makeActor({ agent, seat }: Member, full: AgentAsset, low: AgentAsset, hero: boolean) {
   const family = agent.model.slug ?? agent.model.company;
   const look = characterLook(agent.key, family);
-  const hero = robotLevel(selected, focused) === 0;
   const robot = createRobot(
     hero ? full : low,
     seat.pose,
     seat.yaw,
+    seat.roomId !== null,
     look,
     hero ? COMPANY_STYLE[agent.model.company].color : null,
   );
@@ -77,19 +77,23 @@ function createRobots(root: Group, full: AgentAsset, low: AgentAsset, capacity: 
     lights.sync(members);
     const keep = new Set(members.map((m) => m.agent.key));
     for (const key of actors.keys()) if (!keep.has(key)) remove(key);
+    // A hero adds ~33k triangles. At 24+ seats, two large tables need the entire
+    // 150k budget for the instanced rigs, pets and interior.
+    const hasSelection = members.some((m) => m.selected);
     for (const member of members) {
       const { agent, seat, selected, focused } = member;
+      const hero = members.length < 24 && robotLevel(selected, focused && !hasSelection) === 0;
       const old = actors.get(agent.key);
       if (
         old &&
         old.seat === seat &&
-        old.hero === (robotLevel(selected, focused) === 0) &&
+        old.hero === hero &&
         old.family === (agent.model.slug ?? agent.model.company) &&
         old.company === agent.model.company
       )
         continue;
       remove(agent.key);
-      const actor = makeActor(member, full, low);
+      const actor = makeActor(member, full, low, hero);
       if (actor.hero) root.add(actor.robot.rig);
       actors.set(agent.key, actor);
     }

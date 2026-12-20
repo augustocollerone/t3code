@@ -3,7 +3,7 @@ import { useGT } from "gt-react";
 import { KINDS } from "../buildingKinds";
 import { ButtonPrompt } from "../input/ButtonPrompt";
 import { useRuntime, useScene } from "../state/context";
-import { setHudElement } from "../state/runtime";
+import { focusWorld, setHudElement } from "../state/runtime";
 import { indexModel } from "../state/modelIndex";
 import { worldCounts, pad2 } from "./stats";
 import { StatusCounts } from "./StatusCounts";
@@ -60,7 +60,10 @@ export function TopBar({
         data-lw="legend-toggle"
         aria-expanded={legendOpen}
         aria-controls={legendOpen ? legendId : undefined}
-        onClick={onLegend}
+        onClick={() => {
+          focusWorld(runtime);
+          onLegend();
+        }}
         aria-label={gt`Status legend`}
       >
         <ButtonPrompt action="legend" label={gt`Legend`} />

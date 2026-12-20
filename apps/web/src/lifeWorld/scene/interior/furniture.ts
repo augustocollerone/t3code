@@ -51,7 +51,7 @@ export function desk(k: Kit, o: DeskOpts): void {
 
 /** Office chair centred on the slot: seat top at SEAT_HEIGHT, back behind the character. */
 export function chair(k: Kit, seat: MatKey, frame: MatKey, accent?: MatKey): void {
-  k.box(seat, 0, SEAT_HEIGHT - 0.04, 0, 0.48, 0.08, 0.46);
+  k.box(seat, 0, SEAT_HEIGHT - 0.04, -0.04, 0.48, 0.08, 0.36);
   k.box(seat, 0, 0.78, -0.25, 0.44, 0.52, 0.06, 0, -0.12);
   if (accent) k.box(accent, 0, 1.02, -0.27, 0.36, 0.025, 0.07, 0, -0.12);
   k.box(frame, 0, 0.56, -0.24, 0.05, 0.16, 0.05);

@@ -6,6 +6,7 @@ import { damp } from "../camera/cameraMath";
 import { NO_CLIP, updateClip } from "../interior/clipping";
 import type { BuildingClip } from "../interior/clipping";
 import { isLegacyInterior, legacyInteriorLevel } from "../interior/cutaway";
+import { useReducedMotion } from "../state/context";
 import type { BuildingFx } from "../state/runtime";
 import type { SceneMode } from "../state/store";
 import { classifyNode } from "./nodes";
@@ -200,6 +201,7 @@ export function useModelFx(
   clip: BuildingClip,
 ): void {
   const targets = useRef<FxTargets | null>(null);
+  const reduced = useReducedMotion();
   const gl = useThree((s) => s.gl);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clones and owns the GLB materials while mounted
   useLayoutEffect(() => {
@@ -214,6 +216,13 @@ export function useModelFx(
 
   useFrame((state, delta) => {
     if (targets.current)
-      applyFx(targets.current, fx, clip, gl, state.camera.position.x, Math.min(delta, 0.1));
+      applyFx(
+        targets.current,
+        fx,
+        clip,
+        gl,
+        state.camera.position.x,
+        reduced ? 2 : Math.min(delta, 0.1),
+      );
   });
 }

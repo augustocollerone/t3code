@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   AdditiveBlending,
   BufferGeometry,
@@ -20,7 +20,7 @@ import type { Group, Mesh } from "three";
 import { DESK_HEIGHT } from "../../layout";
 import type { PlanRoom } from "../../layout";
 import type { BuildingFx } from "../state/runtime";
-import { useSceneApi } from "../state/context";
+import { useReducedMotion, useSceneApi } from "../state/context";
 import type { SceneTarget } from "../state/store";
 import { groupColor } from "./groupColor";
 
@@ -55,14 +55,14 @@ function signTexture(room: PlanRoom, link: RoomLink | null, selected: boolean): 
   const w = canvas.width;
   const h = canvas.height;
   const hue = groupColor(room.groupId);
-  c.fillStyle = selected ? "#141d2e" : "#060a12";
+  c.fillStyle = selected ? hue : "#060a12";
   c.fillRect(0, 0, w, h);
   c.fillStyle = hue;
   c.fillRect(0, 0, 16, h);
   c.strokeStyle = selected ? "#ffffff" : hue;
   c.lineWidth = selected ? 9 : 5;
   c.strokeRect(c.lineWidth / 2, c.lineWidth / 2, w - c.lineWidth, h - c.lineWidth);
-  c.fillStyle = "#f2f6fb";
+  c.fillStyle = selected ? "#060a12" : "#f2f6fb";
   c.font = "700 66px Inter Variable, Inter, system-ui, sans-serif";
   c.fillText(fitText(c, room.name, w - 70), 42, 80);
   const count = room.memberKeys.length;
@@ -76,8 +76,8 @@ function signTexture(room: PlanRoom, link: RoomLink | null, selected: boolean): 
         ? `PART ${link.part}/${link.parts}`
         : `LINKED F${link.otherFloor + 1}`,
     );
-  c.fillStyle = hue;
-  c.font = "700 38px ui-monospace, SFMono-Regular, Menlo, monospace";
+  c.fillStyle = selected ? "#060a12" : hue;
+  c.font = "700 44px ui-monospace, SFMono-Regular, Menlo, monospace";
   c.fillText(meta.join("  ·  "), 42, h - 34, w - 70);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
@@ -228,12 +228,6 @@ function highlightResources(room: PlanRoom) {
   };
 }
 
-function reducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
 interface HighlightMats {
   line: MeshBasicMaterial;
   wash: MeshBasicMaterial;
@@ -244,7 +238,7 @@ function pulse(m: HighlightMats, t: number, still: boolean): void {
   const k = still ? 1 : 0.8 + 0.2 * Math.sin(t * 1.6);
   m.line.opacity = k;
   m.wash.opacity = 0.2 * k;
-  m.glow.opacity = 0.45 * k;
+  m.glow.opacity = 0.23 * k;
 }
 
 /**
@@ -260,7 +254,7 @@ export function RoomHighlight({ room }: { room: PlanRoom }) {
     },
     [res],
   );
-  const [still] = useState(reducedMotion);
+  const still = useReducedMotion();
   useFrame((state) => pulse(res, state.clock.elapsedTime, still));
   const [cx, y, cz] = room.center;
   return (

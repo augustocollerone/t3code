@@ -52,5 +52,5 @@ export function characterHeadHeight(pose: SeatPose): number {
 
 /** Screen-space size of tags and markers: 1 on a full 1080p pane, smaller in a narrow pane. */
 export function uiScale(width: number, height: number): number {
-  return Math.min(Math.max(Math.min(height / 1080, (width / 1920) * 1.15), 0.6), 2);
+  return Math.min(Math.max(Math.min(height / 1080, 0.6 + (width - 900) / 950), 0.6), 2);
 }

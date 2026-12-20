@@ -21,6 +21,7 @@ import { useInputOwnership } from "../scene/hud/HintBar";
 
 const WorldScene = lazy(() => import("../scene/WorldScene"));
 const WIDTH_KEY = "lifeWorld.chatWidth";
+const RESTORE_SIDEBAR = "lifeWorld.restoreSidebar";
 const MIN_WIDTH = 420;
 
 function readWidth() {
@@ -56,7 +57,7 @@ function ResizablePane({ children }: { children: ReactNode }) {
   });
   return (
     <div
-      className="relative flex min-h-0 min-w-[min(420px,100%)] max-w-[72%] shrink-0 flex-col border-l border-info/50 bg-background max-sm:h-[55%] max-sm:min-w-full max-sm:border-t max-sm:border-l-0"
+      className="relative flex min-h-0 min-w-[min(420px,100%)] max-w-[72%] shrink-0 flex-col border-l border-border bg-background max-sm:h-[55%] max-sm:min-w-full max-sm:border-t max-sm:border-l-0"
       style={{ width }}
     >
       <button
@@ -92,16 +93,29 @@ function ResizablePane({ children }: { children: ReactNode }) {
 }
 
 export function WorldPage({ demo }: { demo: number | undefined }) {
-  const sidebar = useSidebar();
+  const { open, isMobile, setOpen } = useSidebar();
+  const [restore] = useState(() => {
+    if (open && !isMobile) return true;
+    try {
+      return sessionStorage.getItem(RESTORE_SIDEBAR) === "1";
+    } catch {
+      return false;
+    }
+  });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- temporarily collapse the app sidebar for the full visit
   useEffect(() => {
-    const restore = sidebar.open && !sidebar.isMobile;
-    if (restore) sidebar.setOpen(false);
+    if (!restore) return;
+    try {
+      sessionStorage.setItem(RESTORE_SIDEBAR, "1");
+    } catch {}
+    setOpen(false);
     return () => {
-      if (restore) sidebar.setOpen(true);
+      setOpen(true);
+      try {
+        sessionStorage.removeItem(RESTORE_SIDEBAR);
+      } catch {}
     };
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- capture the state on entry
-  }, []);
+  }, [restore, setOpen]);
   return demo === undefined ? (
     <LiveWorld />
   ) : (
@@ -151,7 +165,7 @@ function World({ model, connected }: { model: WorldModel; connected: boolean }) 
   const paneLabel = focus?.kind === "group" ? gt`Meeting room` : gt`Chat`;
   return (
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
-      <WorkspacePageHeader electron={isElectron} className="gap-2 border-b border-info/35">
+      <WorkspacePageHeader electron={isElectron} className="gap-2 border-b border-border">
         <Building2Icon className="size-5 shrink-0 text-info-foreground" />
         <h1 className="shrink-0 font-semibold tracking-tight 2xl:text-lg">{worldLabel}</h1>
         {hint && (
@@ -203,7 +217,7 @@ function World({ model, connected }: { model: WorldModel; connected: boolean }) 
               data-side-chat-pane=""
               data-lw="theme"
               aria-label={paneLabel}
-              className="flex min-h-0 flex-1 flex-col overflow-hidden outline-none"
+              className="relative flex min-h-0 flex-1 flex-col overflow-hidden outline-none"
               data-input-active={chatActive || undefined}
               onFocusCapture={() => setChatActive(true)}
               onPointerDownCapture={() => setChatActive(true)}

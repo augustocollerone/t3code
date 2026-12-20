@@ -3,13 +3,14 @@ import type { CSSProperties, ReactNode } from "react";
 import type { BuildingPlan } from "../../layout";
 import { ButtonPrompt } from "../input/ButtonPrompt";
 import { groupColor } from "../interior/groupColor";
-import { useScene } from "../state/context";
+import { focusWorld, setHudElement } from "../state/runtime";
+import { useRuntime, useScene, useSceneApi } from "../state/context";
 import { indexModel } from "../state/modelIndex";
 import { findRoom } from "../state/store";
 import { STATUS_COLOR, statusCounts } from "../status";
 import { CompanyBadge } from "./CompanyBadge";
 import { StatusCounts, StatusSignal } from "./StatusCounts";
-import { GroupName, MemberDetails, ModelLine, Subagents } from "./TargetDetails";
+import { GroupName, Subagents } from "./TargetDetails";
 
 function Card({
   kind,
@@ -25,9 +26,11 @@ function Card({
   room?: boolean;
 }) {
   const gt = useGT();
-  const active = useScene((s) => s.host.inputActive);
+  const runtime = useRuntime();
+  const store = useSceneApi();
   return (
     <section
+      ref={(el) => setHudElement(runtime, "card", el)}
       data-lw="target-card panel"
       aria-label={title}
       style={{ "--lw-card-accent": accent } as CSSProperties}
@@ -39,18 +42,40 @@ function Card({
         </h2>
         {children}
       </div>
-      <div data-lw="target-action" data-inactive={!active || undefined}>
+      <button
+        type="button"
+        data-lw="target-action"
+        onClick={() => {
+          focusWorld(runtime);
+          store.getState().confirm();
+        }}
+      >
         <ButtonPrompt action="confirm" label={room ? gt`Open room` : gt`Open chat`} />
-      </div>
+      </button>
     </section>
   );
 }
 
 export function TargetCard({ plan }: { plan: BuildingPlan }) {
   const gt = useGT();
+  const runtime = useRuntime();
   const target = useScene((s) => s.target);
   const model = useScene((s) => s.model);
-  if (!target) return null;
+  const focus = useScene((s) => s.host.focus);
+  if (!target)
+    return (
+      <div
+        ref={(el) => setHudElement(runtime, "card", el)}
+        data-lw="empty panel"
+        role="status"
+      >{gt`No active threads found.`}</div>
+    );
+  if (
+    target.kind === "room"
+      ? focus?.kind === "group" && target.groupId === focus.groupId
+      : focus && focus.kind !== "group" && focus.key === target.key
+  )
+    return null;
   const index = indexModel(model);
   if (target.kind === "room") {
     const room = findRoom(plan, target.roomId);
@@ -73,13 +98,6 @@ export function TargetCard({ plan }: { plan: BuildingPlan }) {
           </span>
           <StatusCounts counts={statusCounts(members)} compact />
         </div>
-        <ul data-lw="room-members" tabIndex={0} aria-label={gt`Room members`}>
-          {members.map((agent) => (
-            <li key={agent.key}>
-              <MemberDetails agent={agent} />
-            </li>
-          ))}
-        </ul>
       </Card>
     );
   }
@@ -124,7 +142,6 @@ export function TargetCard({ plan }: { plan: BuildingPlan }) {
       title={agent.title}
       accent={STATUS_COLOR[agent.status]}
     >
-      <ModelLine model={agent.model} />
       <Subagents agent={agent} showPets />
       {(group || agent.projectName || home) && (
         <div data-lw="target-meta">

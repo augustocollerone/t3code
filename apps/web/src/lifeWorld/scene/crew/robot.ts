@@ -61,6 +61,7 @@ export function createRobot(
   asset: AgentAsset,
   pose: SeatPose,
   yaw: number,
+  atTable: boolean,
   look: CharacterLook,
   trim: string | null,
 ) {
@@ -93,6 +94,17 @@ export function createRobot(
   bone(RUNTIME_BONES.head).scale.x =
     0.97 + 0.06 * Math.min(1, Math.max(0, (look.width - 0.95) / 0.1));
 
+  // The seated clips were authored for a straight keyboard edge. The oval reaches under
+  // both elbows, so lift the arms at separate pivots without overwriting the animated bones.
+  const pivots = ["UpperArmL", "UpperArmR"].map((name) => {
+    const arm = bone(name);
+    const pivot = new Group();
+    pivot.position.copy(arm.position);
+    arm.position.set(0, 0, 0);
+    arm.parent!.add(pivot);
+    pivot.add(arm);
+    return pivot;
+  });
   const mixer = new AnimationMixer(model);
   const phase = look.phase / (Math.PI * 2);
   const actions = {} as Record<ClipState, AnimationAction>;
@@ -120,11 +132,20 @@ export function createRobot(
 
   function animate(f: RobotFrame): void {
     if (first || f.reduced) snapPose(blend, f.activity);
+    if (f.reduced) blend.attention = Number(f.focused);
     first = false;
     if (!f.reduced) stepPose(blend, f.activity, f.focused, f.dt);
     clipWeights(blend, weights);
     for (const key of CLIP_STATES) actions[key].setEffectiveWeight(weights[key]);
     mixer.update(f.reduced ? 0 : f.dt);
+    if (pose === "sit") {
+      // The simplified soles are 16 mm shallower than the hero's. Idle extends both legs.
+      model.position.y = (trim ? 0.017 : 0.001) + 0.012 * blend.idle + (atTable ? 0.005 : 0);
+      const lift = atTable
+        ? blend.working * 0.26 + blend.review * 0.16 + blend.blocked * 0.65
+        : blend.working * 0.025;
+      for (const pivot of pivots) pivot.rotation.x = -lift - weights.talk * 0.36;
+    }
     const t = f.reduced ? 0 : f.time + look.phase;
 
     const axis = f.toCamera;

@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { useStore } from "zustand";
 import type { InputStatus, SceneRuntime } from "./runtime";
 import type { SceneState, SceneStore } from "./store";
@@ -30,4 +30,20 @@ export function useRuntime(): SceneRuntime {
 
 export function useInputStatus<T>(selector: (state: InputStatus) => T): T {
   return useStore(useHandles().runtime.input, selector);
+}
+
+function mediaQuery() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)");
+}
+function subscribeMotion(update: () => void) {
+  const query = mediaQuery();
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
+}
+function prefersReducedMotion() {
+  return mediaQuery().matches;
+}
+
+export function useReducedMotion() {
+  return useSyncExternalStore(subscribeMotion, prefersReducedMotion);
 }

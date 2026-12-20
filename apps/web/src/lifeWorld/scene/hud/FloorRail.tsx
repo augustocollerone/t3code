@@ -4,7 +4,8 @@ import type { WorldBuilding } from "../../model";
 import type { BuildingPlan } from "../../layout";
 import { KINDS } from "../buildingKinds";
 import { ButtonPrompt } from "../input/ButtonPrompt";
-import { useScene, useSceneApi } from "../state/context";
+import { useRuntime, useScene, useSceneApi } from "../state/context";
+import { focusWorld, setHudElement } from "../state/runtime";
 import { STATUS_COLOR, STATUSES } from "../status";
 import { floorStats, pad2 } from "./stats";
 import { useStatusLabels } from "./StatusCounts";
@@ -13,10 +14,12 @@ export function FloorRail({ building, plan }: { building: WorldBuilding; plan: B
   const gt = useGT();
   const labels = useStatusLabels();
   const store = useSceneApi();
+  const runtime = useRuntime();
   const active = useScene((s) => s.floor);
   const stats = floorStats(building, plan).toReversed();
   return (
     <nav
+      ref={(el) => setHudElement(runtime, "rail", el)}
       data-lw="rail panel"
       style={{ "--lw-b-accent": KINDS[building.kind].accent } as CSSProperties}
       aria-label={gt`Floors`}
@@ -34,7 +37,10 @@ export function FloorRail({ building, plan }: { building: WorldBuilding; plan: B
               data-lw="rail-floor"
               aria-current={current || undefined}
               data-alert={(!current && f.alerts > 0) || undefined}
-              onClick={() => store.getState().setFloor(f.index)}
+              onClick={() => {
+                focusWorld(runtime);
+                store.getState().setFloor(f.index);
+              }}
             >
               <span aria-label={label} data-lw="rail-name mono">
                 {String(floor).padStart(2, "0")}

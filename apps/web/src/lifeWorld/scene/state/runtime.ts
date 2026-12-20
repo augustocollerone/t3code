@@ -1,5 +1,6 @@
 import { createStore } from "zustand/vanilla";
 import type { StoreApi } from "zustand/vanilla";
+import type { SafeArea } from "../camera/framing";
 import type { PadKind } from "../input/controls";
 
 /**
@@ -49,7 +50,10 @@ export interface SceneRuntime {
   readonly badgeBounds: { top: number; bottom: number };
   readonly fx: Map<string, BuildingFx>;
   /** HUD nodes the badge projector measures when the pane size changes. */
-  readonly hud: { root: HTMLElement | null; top: HTMLElement | null; bottom: HTMLElement | null };
+  readonly hud: Record<"root" | "top" | "bottom" | "header" | "card" | "rail", HTMLElement | null>;
+  observer?: ResizeObserver;
+  safeArea?: SafeArea;
+  panels: { x: number; y: number; w: number; h: number }[];
   measuredFor: string;
 }
 
@@ -69,7 +73,8 @@ export function createRuntime(): SceneRuntime {
     badges: new Map(),
     badgeBounds: { top: 0, bottom: Number.POSITIVE_INFINITY },
     fx: new Map(),
-    hud: { root: null, top: null, bottom: null },
+    hud: { root: null, top: null, bottom: null, header: null, card: null, rail: null },
+    panels: [],
     measuredFor: "",
   };
 }
@@ -106,11 +111,24 @@ export function badgeSlot(runtime: SceneRuntime, id: string): BadgeSlot {
   return slot;
 }
 
+export function focusWorld(runtime: SceneRuntime) {
+  runtime.hud.root?.parentElement?.focus({ preventScroll: true });
+}
+
 export function setHudElement(
   runtime: SceneRuntime,
   name: keyof SceneRuntime["hud"],
   el: HTMLElement | null,
 ): void {
+  const old = runtime.hud[name];
+  if (old) runtime.observer?.unobserve(old);
+  if (el) {
+    // oxlint-disable-next-line t3code/no-raw-resize-observer -- invalidates WebGL bounds only, no React state or T3 dependency
+    runtime.observer ??= new ResizeObserver(() => {
+      runtime.measuredFor = "";
+    });
+    runtime.observer.observe(el);
+  }
   runtime.hud[name] = el;
   runtime.measuredFor = "";
 }
@@ -130,8 +148,31 @@ export function measureHud(runtime: SceneRuntime, sizeKey: string): void {
     const box = root.getBoundingClientRect();
     runtime.badgeBounds.top = (top?.getBoundingClientRect().bottom ?? box.top) - box.top + 8;
     runtime.badgeBounds.bottom = (bottom?.getBoundingClientRect().top ?? box.bottom) - box.top - 8;
+    measurePanels(runtime, box);
   }
   for (const slot of runtime.badges.values()) measureBadge(slot);
+}
+
+function measurePanels(runtime: SceneRuntime, box: DOMRect) {
+  const { header, card, rail } = runtime.hud;
+  const panels = [header, card, rail].filter((el) => el !== null);
+  let top = runtime.badgeBounds.top;
+  let bottom = box.height - runtime.badgeBounds.bottom;
+  let left = 16;
+  let right = 16;
+  runtime.panels = Array.from(panels, (el) => {
+    const rect = el.getBoundingClientRect();
+    const x = Math.floor(rect.left - box.left);
+    const y = Math.floor(rect.top - box.top);
+    const w = Math.ceil(rect.width) + 1;
+    const h = Math.ceil(rect.height) + 1;
+    if (el === rail) right = box.width - x + 12;
+    else if (x + w < box.width * 0.32) left = Math.max(left, x + w + 12);
+    else if (y < box.height / 2) top = Math.max(top, y + h + 8);
+    else bottom = Math.max(bottom, box.height - y + 8);
+    return { x, y, w, h };
+  });
+  runtime.safeArea = { top, bottom, left, right };
 }
 
 export function registerBadge(runtime: SceneRuntime, id: string, el: HTMLElement): () => void {

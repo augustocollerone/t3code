@@ -43,7 +43,7 @@ function PaneHeader({
   return (
     <header
       data-lw="pane-plate"
-      className="flex shrink-0 items-start gap-2 border-b border-info/35 p-3 2xl:p-4"
+      className="flex shrink-0 items-start gap-2 border-b border-border p-3 2xl:p-4 2xl:text-lg"
     >
       <div className="min-w-0 flex-1 space-y-1.5 wrap-anywhere">{children}</div>
       {openFull && (
@@ -51,7 +51,7 @@ function PaneHeader({
           label={gt`Open full thread`}
           render={
             <Button
-              variant="ghost"
+              variant="media-action"
               size="icon-xl"
               aria-label={gt`Open full thread`}
               onClick={openFull}
@@ -64,7 +64,7 @@ function PaneHeader({
       <SharedTooltipTrigger
         label={gt`Close`}
         render={
-          <Button variant="ghost" size="icon-xl" aria-label={gt`Close`} onClick={close}>
+          <Button variant="media-action" size="icon-xl" aria-label={gt`Close`} onClick={close}>
             <XIcon />
           </Button>
         }
@@ -109,7 +109,7 @@ export function FocusPane({ model, target, onFocus, composer }: PaneProps) {
             </div>
           )}
         </PaneHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div role="group" aria-label={gt`Room members`} className="min-h-0 flex-1 overflow-y-auto">
           {room ? (
             members.map((agent) => (
               <button
@@ -141,7 +141,7 @@ export function FocusPane({ model, target, onFocus, composer }: PaneProps) {
   const group = rooms.find((room) => room.id === parent?.groupId);
   const breadcrumb =
     target.kind === "pet" && parent ? (
-      <Button size="sm" variant="ghost-muted" onClick={() => onFocus(agentTarget(parent))}>
+      <Button size="lg" variant="media-action" onClick={() => onFocus(agentTarget(parent))}>
         <ArrowLeftIcon />
         <span className="max-w-48 truncate">{parent.title}</span>
       </Button>

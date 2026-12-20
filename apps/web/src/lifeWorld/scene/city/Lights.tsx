@@ -8,7 +8,7 @@ import { damp } from "../camera/cameraMath";
 import { INTERIOR_VIEW } from "../camera/poses";
 import { INTERIOR_LIGHTING } from "../interior/lighting";
 import { indexModel } from "../state/modelIndex";
-import { useSceneApi } from "../state/context";
+import { useReducedMotion, useSceneApi } from "../state/context";
 import type { SceneStore } from "../state/store";
 import type { CityLayout } from "./cityLayout";
 import { CITY_COLOR } from "./colors";
@@ -83,6 +83,7 @@ function stepLights(
  */
 export function Lights({ layout }: { layout: CityLayout }) {
   const store = useSceneApi();
+  const reduced = useReducedMotion();
   const refs = useRef<LightRefs>({
     hemi: null,
     amb: null,
@@ -99,7 +100,7 @@ export function Lights({ layout }: { layout: CityLayout }) {
     for (const l of [refs.current.key, refs.current.rim]) if (l) l.parent?.add(l.target);
   }, []);
   useFrame((_, delta) =>
-    stepLights(refs.current, level.current, store, layout, Math.min(delta, 0.1)),
+    stepLights(refs.current, level.current, store, layout, reduced ? 2 : Math.min(delta, 0.1)),
   );
   const shadow = Math.max(34, layout.radius);
   return (

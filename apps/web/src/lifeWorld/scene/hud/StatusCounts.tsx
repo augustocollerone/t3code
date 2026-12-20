@@ -5,7 +5,7 @@ import { STATUS_COLOR, STATUSES } from "../status";
 import type { StatusCounts as Counts } from "../status";
 import { pad2 } from "./stats";
 
-const GLYPHS = { working: "▶", needs_review: "!", blocked: "✕", idle: "Ⅱ" } as const;
+const GLYPHS = { working: "»", needs_review: "!", blocked: "✕", idle: "Ⅱ" } as const;
 
 export function useStatusLabels(): Record<AgentStatus, string> {
   const gt = useGT();
@@ -39,7 +39,12 @@ export function StatusCounts({ counts, compact = false }: { counts: Counts; comp
   return (
     <span data-lw="counts" data-compact={compact || undefined}>
       {STATUSES.map((status) => (
-        <span key={status} data-lw="count" data-zero={counts[status] === 0 || undefined}>
+        <span
+          key={status}
+          data-lw="count"
+          data-status={status}
+          data-zero={counts[status] === 0 || undefined}
+        >
           <StatusSignal status={status} />
           {!compact && (
             <span data-lw="count-k" aria-hidden>
