@@ -19,7 +19,6 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 /** Shared materials: three lit finishes, one unlit glow and one see-through glass. */
 export type Bucket = "matte" | "satin" | "metal" | "glow" | "glass";
-export const BUCKETS: ReadonlyArray<Bucket> = ["matte", "satin", "metal", "glow", "glass"];
 
 /** Colour names of a theme (./palette.ts). Each lands in one bucket. */
 export type MatKey =

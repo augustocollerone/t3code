@@ -15,7 +15,7 @@ import type { InteriorMaterials } from "./palette";
 /** Screens of free desks stay off. */
 const EMPTY_SCREEN = 0.03;
 /** A floor switch slides the new floor in over this many seconds. */
-export const FLOOR_SWITCH_S = 0.32;
+const FLOOR_SWITCH_S = 0.32;
 
 function buildLitFloor(
   kind: BuildingKind,

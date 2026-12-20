@@ -54,7 +54,7 @@ export interface SceneState {
 
 export type SceneStore = StoreApi<SceneState>;
 
-export function sameTarget(a: SceneTarget | null, b: SceneTarget | null): boolean {
+function sameTarget(a: SceneTarget | null, b: SceneTarget | null): boolean {
   if (a === null || b === null) return a === b;
   if (a.kind === "room" || b.kind === "room") {
     return a.kind === b.kind && a.kind === "room" && b.kind === "room" && a.roomId === b.roomId;
@@ -62,10 +62,7 @@ export function sameTarget(a: SceneTarget | null, b: SceneTarget | null): boolea
   return a.kind === b.kind && a.key === b.key;
 }
 
-export function roomsOnFloor(
-  plan: BuildingPlan | undefined,
-  floor: number,
-): ReadonlyArray<PlanRoom> {
+function roomsOnFloor(plan: BuildingPlan | undefined, floor: number): ReadonlyArray<PlanRoom> {
   return plan?.floors[floor]?.rooms ?? [];
 }
 
@@ -78,7 +75,7 @@ export function findRoom(plan: BuildingPlan | undefined, roomId: string): PlanRo
 }
 
 /** Floor that shows `target`: the seat of an agent or a pet's parent, or the room's floor. */
-export function targetFloor(plan: BuildingPlan | undefined, target: SceneTarget): number | null {
+function targetFloor(plan: BuildingPlan | undefined, target: SceneTarget): number | null {
   if (!plan) return null;
   if (target.kind === "room") return findRoom(plan, target.roomId)?.cell.floor ?? null;
   return plan.seats[target.kind === "agent" ? target.key : target.parentKey]?.floor ?? null;

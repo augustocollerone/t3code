@@ -21,7 +21,7 @@ function sameSeat(a: PlanSeat, b: PlanSeat): boolean {
  * Reuses every unchanged floor and seat object of `prev`, and `prev` itself when nothing moved, so
  * memoized geometry and robots survive status-only updates.
  */
-export function stabilizePlan(prev: BuildingPlan | undefined, next: BuildingPlan): BuildingPlan {
+function stabilizePlan(prev: BuildingPlan | undefined, next: BuildingPlan): BuildingPlan {
   if (!prev || prev.buildingId !== next.buildingId) return next;
   let changed = prev.floors.length !== next.floors.length;
   const floors = next.floors.map((floor, i): PlanFloor => {

@@ -823,6 +823,16 @@
           "copyrights": ["Copyright (c) Microsoft Corporation"]
         }
       ]
+    },
+    {
+      "name": "@react-three/fiber",
+      "version": "9.8.2",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/pmndrs/react-three-fiber",
+      "generatedNotice": {
+        "licenseId": "MIT",
+        "copyrights": ["Copyright (c) 2019-2025 Poimandres"]
+      }
     }
   ]
 }

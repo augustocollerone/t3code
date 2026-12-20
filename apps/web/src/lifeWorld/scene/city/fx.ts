@@ -43,18 +43,18 @@ export function stepFx(fx: BuildingFx, goals: FxGoals, dt: number, lambda = 4.6)
 }
 
 /** Neon brightness: 0.78 idle, 1 selected, 0.3 when another building is open. */
-export function neonLevel(dim: number, sel: number): number {
+function neonLevel(dim: number, sel: number): number {
   return Math.min(1, (0.78 + 0.22 * sel) * (1 - 0.7 * dim));
 }
 
 /** GLB materials are named `LW_<key>`: only `LW_Neon` takes the accent. */
-export function isNeonMaterial(m: Material, neonRole: boolean): boolean {
+function isNeonMaterial(m: Material, neonRole: boolean): boolean {
   if (m.name.startsWith("LW_")) return m.name === "LW_Neon";
   return neonRole;
 }
 
 /** Garden nodes outside the walls keep their full height in the interior view. */
-export function isUnclipped(name: string): boolean {
+function isUnclipped(name: string): boolean {
   return name.startsWith("Shell_Garden");
 }
 
@@ -189,7 +189,7 @@ function applyFx(
   gl.shadowMap.needsUpdate = true;
 }
 
-export function requestShadowUpdate(gl: WebGLRenderer): void {
+function requestShadowUpdate(gl: WebGLRenderer): void {
   gl.shadowMap.needsUpdate = true;
 }
 

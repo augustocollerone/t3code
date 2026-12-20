@@ -25,7 +25,7 @@ import { FOCUS_SPAN, INTERIOR_LIMITS, interiorPose } from "./poses";
 import type { FrameTarget } from "./poses";
 
 /** exp(-4.6) ≈ 1 %: a fly settles in about 1 s. */
-export const FLY_LAMBDA = 4.6;
+const FLY_LAMBDA = 4.6;
 const ORBIT_SPEED = 1.7;
 const PITCH_SPEED = 1.1;
 const PAN_SPEED = 0.42;

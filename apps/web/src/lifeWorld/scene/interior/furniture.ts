@@ -7,7 +7,7 @@ import type { Kit, MatKey, ScreenKind } from "./kit";
 import { DESK_HEIGHT, DESK_REACH } from "../../layout";
 
 /** Seat top of chairs and stools (characters track sits at this height). */
-export const SEAT_HEIGHT = 0.48;
+const SEAT_HEIGHT = 0.48;
 const TOP = 0.05; // desk top thickness
 
 export interface DeskOpts {
@@ -58,28 +58,6 @@ export function chair(k: Kit, seat: MatKey, frame: MatKey, accent?: MatKey): voi
   k.cyl(frame, 0, 0.08, 0, 0.03, SEAT_HEIGHT - 0.16, 6);
   k.box(frame, 0, 0.06, 0, 0.56, 0.04, 0.05);
   k.box(frame, 0, 0.06, 0, 0.05, 0.04, 0.56);
-}
-
-/** Round stool, seat top at SEAT_HEIGHT. */
-export function stool(k: Kit, seat: MatKey, frame: MatKey): void {
-  k.cyl(seat, 0, SEAT_HEIGHT - 0.06, 0, 0.21, 0.06, 14);
-  k.cyl(frame, 0, 0, 0, 0.03, SEAT_HEIGHT - 0.06, 6);
-  k.cyl(frame, 0, 0, 0, 0.2, 0.03, 10);
-  k.cyl(frame, 0, 0.2, 0, 0.17, 0.02, 10, 0.17);
-}
-
-/** Lounge armchair centred on the slot (seat top at SEAT_HEIGHT). */
-export function armchair(k: Kit, fabric: MatKey, base: MatKey): void {
-  k.block(fabric, 0, 0.1, 0, 0.62, SEAT_HEIGHT - 0.1, 0.6);
-  k.box(fabric, 0, 0.75, -0.3, 0.74, 0.62, 0.16, 0, -0.1);
-  for (const sx of [-1, 1]) k.block(fabric, sx * 0.36, 0.1, -0.02, 0.12, 0.5, 0.62);
-  k.block(base, 0, 0, 0, 0.66, 0.1, 0.56);
-}
-
-/** Standing mat (stand slots). */
-export function standMat(k: Kit, mat: MatKey, edge?: MatKey): void {
-  k.box(mat, 0, 0.008, 0.02, 0.9, 0.016, 0.62);
-  if (edge) k.box(edge, 0, 0.018, 0.33, 0.9, 0.006, 0.02);
 }
 
 export interface MonitorOpts {

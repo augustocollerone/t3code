@@ -114,7 +114,7 @@ function hash(s: string): number {
 }
 
 /** Seat frame of a desk, free or taken (the layout only seats taken desks). */
-export function deskFrame(d: PlanDesk): { x: number; y: number; z: number; yaw: number } {
+function deskFrame(d: PlanDesk): { x: number; y: number; z: number; yaw: number } {
   const yaw = deskYaw(d.cell);
   const distance = DESK_REACH + DESK_DEPTH / 2;
   const [x, y, z] = d.center;
@@ -351,7 +351,7 @@ const ROOM_SLOTS: Record<RoomSize, ReadonlyArray<readonly [number, number]>> = {
   L: ovalSlots(1.74, 2.2, 14),
 };
 
-export function roomRect(room: PlanRoom, inset = 0.1): Rect {
+function roomRect(room: PlanRoom, inset = 0.1): Rect {
   const [cx, , cz] = room.center;
   return [
     cx - room.width / 2 + inset,

@@ -1,10 +1,10 @@
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { Object3D } from "three";
 import type { Group } from "three";
 import { useSceneApi } from "../state/context";
 import type { BuildingFx } from "../state/runtime";
+import { useGltf } from "../useGltf";
 import { PET_MODEL } from "./agentModel";
 import { identityHash } from "./identity";
 import { createBatch } from "./batch";
@@ -67,7 +67,7 @@ export function Pets({
   fx: BuildingFx;
   reduced: boolean;
 }) {
-  const { scene } = useGLTF(PET_MODEL, false);
+  const { scene } = useGltf(PET_MODEL);
   const store = useSceneApi();
   const group = useRef<Group>(null);
   const renderer = useRef<ReturnType<typeof createPets> | null>(null);

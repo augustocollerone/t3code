@@ -1,4 +1,3 @@
-import { useGLTF } from "@react-three/drei";
 import { Component, Suspense } from "react";
 import type { ReactNode } from "react";
 import type { FocusTarget, WorldAgent } from "../../model";
@@ -7,6 +6,7 @@ import type { PlanRoom, PlanSeat } from "../../layout";
 import { useReducedMotion } from "../state/context";
 import type { BuildingFx } from "../state/runtime";
 import type { SceneTarget } from "../state/store";
+import { preloadGltf } from "../useGltf";
 import { AGENT_MODEL, AGENT_LOD_MODEL, PET_MODEL } from "./agentModel";
 import { Robots, type Member } from "./CrewMember";
 import { Nameplates } from "./Nameplate";
@@ -14,9 +14,9 @@ import { Pets } from "./Pets";
 import { placePets } from "./pet";
 import { Selection } from "./Selection";
 
-useGLTF.preload(AGENT_MODEL, false);
-useGLTF.preload(AGENT_LOD_MODEL, false);
-useGLTF.preload(PET_MODEL, false);
+preloadGltf(AGENT_MODEL);
+preloadGltf(AGENT_LOD_MODEL);
+preloadGltf(PET_MODEL);
 
 class CrewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };

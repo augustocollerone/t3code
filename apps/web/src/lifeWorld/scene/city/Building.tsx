@@ -20,7 +20,7 @@ import { fxGoals, stepFx } from "./fx";
 import type { FxGoals } from "./fx";
 import { CITY_COLOR } from "./colors";
 
-export const CLICK_DRAG_PX = 6;
+const CLICK_DRAG_PX = 6;
 
 interface MarkerRefs {
   light: PointLight | null;

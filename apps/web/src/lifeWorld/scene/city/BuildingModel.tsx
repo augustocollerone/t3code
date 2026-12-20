@@ -1,9 +1,9 @@
-import { useGLTF } from "@react-three/drei";
 import { Component, Suspense } from "react";
 import type { ReactNode } from "react";
 import type { BuildingKind } from "../../model";
 import type { BuildingClip } from "../interior/clipping";
 import type { BuildingFx } from "../state/runtime";
+import { useGltf } from "../useGltf";
 import { FloorStack } from "./FloorStack";
 import { useModelFx } from "./fx";
 import { CITY_COLOR } from "./colors";
@@ -44,7 +44,7 @@ function Placeholder({ kind, accent, fx, upperFloors }: Omit<ModelProps, "url" |
 }
 
 function GltfModel({ kind, url, accent, fx, clip, upperFloors }: ModelProps) {
-  const { scene } = useGLTF(url, false);
+  const { scene } = useGltf(url);
   const clone = scene.clone(true);
   const roof = clone.getObjectByName("Cutaway_Roof") ?? null;
   useModelFx(clone, accent, fx, clip);

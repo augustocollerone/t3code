@@ -6,16 +6,16 @@
 import { MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector4 } from "three";
 import type { Material } from "three";
 
-export const SHELL = "#cfd6de";
-export const FRAME = "#3d4a5c";
-export const RUBBER = "#111720";
-export const VISOR = "#040912";
+const SHELL = "#cfd6de";
+const FRAME = "#3d4a5c";
+const RUBBER = "#111720";
+const VISOR = "#040912";
 
 /**
  * Unlit signal lights. The vertex colour is a mask: red, green and blue are the three chest
  * segments, black is every other light. `level` (x, y, z = segments, w = the rest) sets them.
  */
-export function signalMaterial() {
+function signalMaterial() {
   const level = new Vector4(1, 1, 1, 1);
   const material = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   material.onBeforeCompile = (shader) => {

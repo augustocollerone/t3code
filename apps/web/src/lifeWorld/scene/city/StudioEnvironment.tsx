@@ -12,7 +12,7 @@ import {
   Scene,
 } from "three";
 
-export const ENVIRONMENT_INTENSITY = 0.48;
+const ENVIRONMENT_INTENSITY = 0.48;
 
 const SOFTBOXES: ReadonlyArray<readonly [number, number, number, number, number, string, number]> =
   [

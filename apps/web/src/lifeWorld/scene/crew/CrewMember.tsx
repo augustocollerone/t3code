@@ -1,4 +1,3 @@
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
@@ -9,6 +8,7 @@ import type { PlanSeat } from "../../layout";
 import { ROOM_SIZES } from "../../layout/geometry";
 import { useSceneApi } from "../state/context";
 import type { BuildingFx } from "../state/runtime";
+import { useGltf } from "../useGltf";
 import { COMPANY_STYLE } from "../status";
 import { ACTIVITY_OF, AGENT_LOD_MODEL, AGENT_MODEL, robotLevel } from "./agentModel";
 import { characterHeadHeight, characterLook } from "./identity";
@@ -169,8 +169,8 @@ export function Robots({
   fx: BuildingFx;
   reduced: boolean;
 }) {
-  const full = useGLTF(AGENT_MODEL, false);
-  const low = useGLTF(AGENT_LOD_MODEL, false);
+  const full = useGltf(AGENT_MODEL);
+  const low = useGltf(AGENT_LOD_MODEL);
   const root = useRef<Group>(null);
   const robots = useRef<ReturnType<typeof createRobots> | null>(null);
   const capacity = Math.max(2 * ROOM_SIZES.L.capacity, members.length);

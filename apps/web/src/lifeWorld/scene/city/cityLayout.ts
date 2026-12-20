@@ -24,12 +24,12 @@ export interface CityLayout {
   readonly center: readonly [number, number];
 }
 
-export const ROW_CAPACITY = 5;
-export const SPACING_X = 16;
-export const ROW_DEPTH = 30;
+const ROW_CAPACITY = 5;
+const SPACING_X = 16;
+const ROW_DEPTH = 30;
 /** Every other building of a row of three or more sits back, as in the three-building campus. */
-export const STAGGER = 7;
-export const ROAD_OFFSET = 9.5;
+const STAGGER = 7;
+const ROAD_OFFSET = 9.5;
 const MARGIN = 14;
 
 /** Ordered plots: rows of up to five, front row first, centred on x = 0. */
@@ -86,8 +86,8 @@ export function overviewLimits(layout: CityLayout) {
 }
 
 /** Overview safe areas: plots clear the HUD bars; badge anchors also leave room for the badge. */
-export const OVERVIEW_SAFE: SafeArea = { top: 110, bottom: 100, left: 40, right: 40 };
-export const BADGE_SAFE: SafeArea = { top: 250, bottom: 100, left: 200, right: 200 };
+const OVERVIEW_SAFE: SafeArea = { top: 110, bottom: 100, left: 40, right: 40 };
+const BADGE_SAFE: SafeArea = { top: 250, bottom: 100, left: 200, right: 200 };
 const PLOT_HALF = [7.5, 6.5] as const;
 
 /**

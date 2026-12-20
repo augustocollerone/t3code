@@ -10,7 +10,7 @@ import { Ground } from "./Ground";
 import { Lights } from "./Lights";
 import { StudioEnvironment } from "./StudioEnvironment";
 
-export const SCENE_BG = "#05070a";
+const SCENE_BG = "#05070a";
 
 function configureRenderer(gl: WebGLRenderer): void {
   gl.shadowMap.autoUpdate = false;

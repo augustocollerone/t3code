@@ -1,4 +1,3 @@
-import { Grid } from "@react-three/drei";
 import { useReducedMotion } from "../state/context";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -8,6 +7,7 @@ import type { WorldModel } from "../../model";
 import { KINDS } from "../buildingKinds";
 import type { CityLayout } from "./cityLayout";
 import { CITY_COLOR } from "./colors";
+import { GroundGrid } from "./GroundGrid";
 
 const ROAD_W = 2.6;
 const PACKETS = 3;
@@ -192,9 +192,9 @@ export function Ground({ model, layout }: { model: WorldModel; layout: CityLayou
         <planeGeometry args={[600, 600]} />
         <meshStandardMaterial color={CITY_COLOR.ground} roughness={1} />
       </mesh>
-      <Grid
-        position={[0, 0.005, 0]}
-        args={[200, 200]}
+      <GroundGrid
+        y={0.005}
+        size={200}
         cellSize={1}
         cellThickness={0.5}
         cellColor="#121b26"
@@ -203,7 +203,6 @@ export function Ground({ model, layout }: { model: WorldModel; layout: CityLayou
         sectionColor="#1b2938"
         fadeDistance={110 * Math.max(1, layout.radius / 36)}
         fadeStrength={1.6}
-        infiniteGrid
       />
       {layout.roads.map((road) => (
         <mesh key={road.z} position={[(road.x0 + road.x1) / 2, 0.02, road.z]} receiveShadow>

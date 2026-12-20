@@ -10,7 +10,7 @@ interface TargetPosition {
   readonly position: Vec3;
 }
 
-export function targetPosition(state: SceneState, focus: FocusTarget): TargetPosition | null {
+function targetPosition(state: SceneState, focus: FocusTarget): TargetPosition | null {
   const index = indexModel(state.model);
   if (focus.kind === "group") {
     const plan = state.plans[focus.buildingId];

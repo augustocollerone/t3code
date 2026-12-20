@@ -11,7 +11,7 @@ export function robotLevel(selected: boolean, focused: boolean) {
 }
 
 /** The four baked activity clips, plus the camera-facing `talk` overlay for the focused agent. */
-export const ACTIVITIES = ["working", "review", "blocked", "idle"] as const;
+const ACTIVITIES = ["working", "review", "blocked", "idle"] as const;
 export type Activity = (typeof ACTIVITIES)[number];
 export const CLIP_STATES = [...ACTIVITIES, "talk"] as const;
 export type ClipState = (typeof CLIP_STATES)[number];

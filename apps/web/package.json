@@ -36,7 +36,6 @@
     "@pierre/diffs": "catalog:",
     "@pierre/trees": "catalog:",
     "@pierre/words": "file:deps/pierre-words-0.2.2-t3.9-95a24f16.tgz",
-    "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@t3tools/client-runtime": "workspace:*",
     "@t3tools/contracts": "workspace:*",

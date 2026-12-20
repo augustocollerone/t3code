@@ -6,7 +6,6 @@ export type * from "./types";
 export {
   CELLS_PER_FLOOR,
   CELL_DEPTH,
-  CELL_WIDTH,
   DESK_DEPTH,
   DESK_HEIGHT,
   DESK_REACH,
@@ -18,7 +17,6 @@ export {
   INTERIOR,
   MAX_DESK_PETS,
   MAX_TABLE_PETS,
-  cellCenter,
   deskPetAnchors,
   deskYaw,
   tablePetAnchors,

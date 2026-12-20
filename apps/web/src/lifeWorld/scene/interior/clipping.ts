@@ -37,7 +37,7 @@ export function createClip(spec: CutawaySpec, bx: number): BuildingClip {
   };
 }
 
-export function sidesToCut(spec: CutawaySpec, camLocalX: number, cut: number) {
+function sidesToCut(spec: CutawaySpec, camLocalX: number, cut: number) {
   const open = cut > 0.5;
   return {
     left: open && camLocalX < spec.room[0] - 0.05,

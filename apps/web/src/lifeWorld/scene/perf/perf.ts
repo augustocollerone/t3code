@@ -42,7 +42,7 @@ export function recordRender(info: {
   memory = { ...info.memory, programs: info.programs?.length ?? 0 };
 }
 
-export function perfSummary(): PerfSummary {
+function perfSummary(): PerfSummary {
   const n = Math.min(frameCount, frames.length);
   const xs = Array.from(frames.slice(0, n)).sort((a, b) => a - b);
   const avg = xs.reduce((s, x) => s + x, 0) / Math.max(n, 1);
@@ -59,7 +59,7 @@ export function perfSummary(): PerfSummary {
   };
 }
 
-export function resetPerf(): void {
+function resetPerf(): void {
   frameCount = 0;
   maxCalls = 0;
 }

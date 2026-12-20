@@ -55,10 +55,9 @@ export const DPAD_UP = 1 << 12;
 export const DPAD_DOWN = 1 << 13;
 export const DPAD_LEFT = 1 << 14;
 export const DPAD_RIGHT = 1 << 15;
-export const DPAD_MASK = DPAD_UP | DPAD_DOWN | DPAD_LEFT | DPAD_RIGHT;
 
 /** Raw radius that starts a left stick flick, and the radius below which it releases. */
-export const FLICK = { press: 0.6, release: 0.35 };
+const FLICK = { press: 0.6, release: 0.35 };
 
 /** Press edges plus auto-repeat (delay, then interval) for the D-pad bits of a held mask. */
 class Repeater {
