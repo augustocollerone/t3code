@@ -1,10 +1,11 @@
-import { AnimationMixer, Color, Group, LoopRepeat, Vector3 } from "three";
-import type { AnimationAction, AnimationClip, Camera, Mesh, Object3D, SkinnedMesh } from "three";
+import { AnimationMixer, Color, Group, LoopRepeat, type Vector3 } from "three";
+import type { AnimationAction, AnimationClip, Mesh, Object3D, SkinnedMesh } from "three";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import type { SeatPose } from "../../layout";
 import { damp, dampAngle } from "../camera/cameraMath";
 import {
   ACCESSORIES,
+  ACTIVITY_COLOR,
   CLIP_STATES,
   RUNTIME_BONES,
   blinkAt,
@@ -18,7 +19,7 @@ import { characterHeadHeight } from "./identity";
 import type { CharacterLook } from "./identity";
 import { agentMaterials } from "./materials";
 import { createPose, snapPose, stepPose } from "./motion";
-import { createStatusFx, signalColor } from "./statusFx";
+import { skinOf } from "./batch";
 
 export interface AgentAsset {
   scene: Object3D;
@@ -26,12 +27,13 @@ export interface AgentAsset {
 }
 
 const blockedEye = new Color("#ff8585");
+const reviewEye = new Color(ACTIVITY_COLOR.review);
 const levels: [number, number, number, number] = [0, 0, 0, 0];
 const weights: ClipWeights = { working: 0, review: 0, blocked: 0, idle: 0, talk: 0 };
 const signal = new Color();
 
-/** Every clone owns a skeleton with a bone texture on the GPU. The geometry is shared: keep it. */
-export function disposeSkeletons(model: Object3D): void {
+/** Hero clones own their bone textures but share their geometry. */
+function disposeSkeletons(model: Object3D): void {
   const seen = new Set<unknown>();
   model.traverse((node) => {
     const skeleton = (node as SkinnedMesh).skeleton;
@@ -42,35 +44,35 @@ export function disposeSkeletons(model: Object3D): void {
 }
 
 export interface RobotFrame {
-  readonly camera: Camera;
+  readonly toCamera: Vector3;
+  readonly reduced: boolean;
   readonly time: number;
   readonly dt: number;
   readonly activity: Activity;
   /** The host focuses this agent: it turns to the camera. */
   readonly focused: boolean;
-  /** Another agent is focused: this one dims. */
-  readonly dim: boolean;
 }
 
 /**
  * One robot: a skinned clone of the agent GLB with cross-faded activity clips. The waist and head
- * turn to the camera for a review, a block or focus; the eyes blink. Lighting cues: ./statusFx.ts.
+ * turn to the camera for a review, a block or focus; the eyes blink.
  */
 export function createRobot(
   asset: AgentAsset,
   pose: SeatPose,
   yaw: number,
   look: CharacterLook,
-  trim: string,
+  trim: string | null,
 ) {
   const height = characterHeadHeight(pose);
   const rig = new Group();
   const model = cloneSkinned(asset.scene);
-  model.rotation.y = yaw;
-  const materials = agentMaterials(trim);
+  model.rotation.y = trim ? yaw : 0;
+  const materials = trim ? agentMaterials(trim) : null;
+  const skin = skinOf(model);
   model.traverse((node) => {
     const mesh = node as Mesh;
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || !materials) return;
     // Skinned bounds are those of the rest pose. A robot is small: never cull it.
     mesh.frustumCulled = false;
     const name = (mesh.material as { name: string }).name;
@@ -107,30 +109,25 @@ export function createRobot(
     actions[state] = action;
   }
 
-  const fx = createStatusFx(pose === "sit", height);
-  model.add(fx.local);
-  rig.add(model, fx.beacon);
+  rig.add(model);
 
   const baseDisplay = new Color(look.display);
-  const axis = new Vector3();
   const blend = createPose("idle");
   let first = true;
-  let brightness = 1;
   let facing = 0;
   let aimYaw = 0;
   let aimPitch = 0;
 
   function animate(f: RobotFrame): void {
-    if (first) snapPose(blend, f.activity);
+    if (first || f.reduced) snapPose(blend, f.activity);
     first = false;
-    stepPose(blend, f.activity, f.focused, f.dt);
+    if (!f.reduced) stepPose(blend, f.activity, f.focused, f.dt);
     clipWeights(blend, weights);
     for (const key of CLIP_STATES) actions[key].setEffectiveWeight(weights[key]);
-    mixer.update(f.dt);
-    const t = f.time + look.phase;
+    mixer.update(f.reduced ? 0 : f.dt);
+    const t = f.reduced ? 0 : f.time + look.phase;
 
-    rig.getWorldPosition(axis);
-    axis.subVectors(f.camera.position, axis);
+    const axis = f.toCamera;
     const toCamera = Math.atan2(axis.x, axis.z) - yaw;
     const pitch = Math.atan2(axis.y - height, Math.hypot(axis.x, axis.z));
     const lookUp = Math.max(blend.review, 0.75 * blend.blocked, blend.attention);
@@ -139,47 +136,48 @@ export function createRobot(
       facing,
       lookUp > 0.5 ? Math.max(-0.66, Math.min(0.66, wrapped)) : 0,
       5,
-      f.dt,
+      f.reduced ? 10 : f.dt,
     );
     waist.rotation.y = facing;
     const rest = Math.atan2(Math.sin(toCamera - facing), Math.cos(toCamera - facing));
-    aimYaw = damp(aimYaw, Math.max(-0.9, Math.min(0.9, rest)) * lookUp, 7, f.dt);
-    aimPitch = damp(aimPitch, -Math.min(pitch, 0.6) * lookUp * 0.85, 7, f.dt);
+    aimYaw = damp(aimYaw, Math.max(-0.9, Math.min(0.9, rest)) * lookUp, 7, f.reduced ? 10 : f.dt);
+    aimPitch = damp(aimPitch, -Math.min(pitch, 0.6) * lookUp * 0.85, 7, f.reduced ? 10 : f.dt);
     headAim.rotation.set(aimPitch, aimYaw, 0, "YXZ");
 
-    const closed = blinkAt(t, phase);
+    const closed = f.reduced ? 0 : blinkAt(t, phase);
     blink.scale.set(1 + 0.08 * closed, 1 - 0.93 * closed, 1);
 
-    brightness = damp(brightness, f.dim ? 0.45 : 1, 6, f.dt);
-    materials.setBrightness(brightness);
+    if (!materials) {
+      rig.updateMatrixWorld();
+      skin.skeleton.update();
+      return;
+    }
     materials.eye.color
       .copy(baseDisplay)
-      .lerp(blockedEye, blend.blocked * (1 - 0.5 * blend.attention))
-      .multiplyScalar(brightness * eyeLevel(blend) * (1 - 0.25 * closed));
+      .lerp(blockedEye, blend.blocked)
+      .lerp(reviewEye, blend.review)
+      .multiplyScalar(eyeLevel(blend) * (1 - 0.25 * closed));
     signalLevels(blend, t, levels);
     materials.signal.level.set(levels[0], levels[1], levels[2], levels[3]);
-    signalColor(blend, signal);
-    materials.signal.material.color.copy(signal).multiplyScalar(brightness);
+    signal.set(ACTIVITY_COLOR[f.activity]);
+    materials.signal.material.color.copy(signal);
     materials.visor.emissive
       .copy(signal)
-      .multiplyScalar((blend.review * 0.035 + blend.blocked * 0.07) * levels[3] * brightness)
+      .multiplyScalar((blend.review * 0.035 + blend.blocked * 0.07) * levels[3])
       .addScalar(0.004);
     materials.visor.emissiveIntensity = 1;
-    fx.update(f.camera, blend, t, brightness);
   }
 
   return {
     rig,
-    height,
+    skeleton: skin.skeleton,
+    accessory: ACCESSORIES.indexOf(look.accessory) + 1,
     animate,
     dispose: () => {
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       disposeSkeletons(model);
-      materials.dispose();
-      fx.dispose();
+      materials?.dispose();
     },
   };
 }
-
-export type Robot = ReturnType<typeof createRobot>;

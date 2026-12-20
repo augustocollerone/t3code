@@ -14,6 +14,8 @@ describe("gamepad mapping", () => {
         "nextBuilding",
       ]);
       expect(padCommands(bit(PAD.options), 0, mode)).toEqual(["chat"]);
+      expect(padCommands(bit(PAD.touchpad), 0, mode)).toEqual(["chat"]);
+      expect(padCommands(bit(PAD.create), 0, mode)).toEqual(["legend"]);
     }
   });
 
@@ -37,7 +39,8 @@ describe("keyboard mapping", () => {
   it("pans with the arrows in the overview and hops seats inside", () => {
     expect(keyAction("ArrowLeft", "ArrowLeft", "overview")).toBe("pan");
     expect(keyAction("ArrowLeft", "ArrowLeft", "interior")).toBe("left");
-    expect(keyAction("KeyW", "w", "interior")).toBe("pan");
+    expect(keyAction("KeyW", "w", "interior")).toBeNull();
+    expect(keyAction("KeyW", "w", "overview")).toBe("pan");
   });
 
   it("maps floors, rooms and pets only inside a building", () => {
@@ -46,6 +49,7 @@ describe("keyboard mapping", () => {
     expect(keyAction("KeyG", "g", "interior")).toBe("room");
     expect(keyAction("KeyP", "p", "overview")).toBeNull();
     expect(keyAction("Tab", "Tab", "overview")).toBe("chat");
+    expect(keyAction("KeyL", "l", "interior")).toBe("legend");
     expect(keyAction("Equal", "=", "overview")).toBe("zoomIn");
   });
 });

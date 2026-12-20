@@ -24,55 +24,11 @@ import { useEnvironmentShellHasSnapshot } from "~/state/shell";
 import { useThreadPopout } from "~/threadPopoutStore";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { agentModel } from "../feed/company";
-import type {
-  AgentStatus,
-  FocusTarget,
-  WorldAgent,
-  WorldAgentModel,
-  WorldModel,
-  WorldPet,
-} from "../model";
-import { CompanyBadge } from "./CompanyBadge";
-
-function StatusLight({ status }: { status: AgentStatus }) {
-  const gt = useGT();
-  const states = {
-    working: [gt`Working`, "bg-success"],
-    needs_review: [gt`Needs review`, "bg-warning"],
-    blocked: [gt`Blocked`, "bg-error"],
-    idle: [gt`Idle`, "bg-muted-foreground"],
-  } as const;
-  const [label, color] = states[status];
-  return (
-    <SharedTooltipTrigger
-      label={label}
-      render={
-        <span
-          role="img"
-          aria-label={label}
-          className={`size-3 shrink-0 rounded-full ring-1 ring-foreground/25 2xl:size-4 ${color}`}
-        />
-      }
-    />
-  );
-}
-
-function ModelLine({ model, count }: { model: WorldAgentModel; count: number }) {
-  const gt = useGT();
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 font-mono text-sm 2xl:text-lg">
-      <CompanyBadge company={model.company} />
-      <span className="truncate">{model.label}</span>
-      {model.harness && <span className="truncate text-muted-foreground">{model.harness}</span>}
-      {count > 0 && (
-        <span className="inline-flex items-center gap-1 text-info-foreground">
-          <BotIcon className="size-4" />
-          <span className="sr-only">{gt`Subagents`}</span>×{count}
-        </span>
-      )}
-    </div>
-  );
-}
+import type { FocusTarget, WorldAgent, WorldAgentModel, WorldModel, WorldPet } from "../model";
+import { CompanyBadge } from "../scene/hud/CompanyBadge";
+import { StatusCounts, StatusSignal } from "../scene/hud/StatusCounts";
+import { GroupName, MemberDetails, ModelLine, Subagents } from "../scene/hud/TargetDetails";
+import { statusCounts } from "../scene/status";
 
 function PaneHeader({
   children,
@@ -85,8 +41,11 @@ function PaneHeader({
 }) {
   const gt = useGT();
   return (
-    <header className="flex shrink-0 items-start gap-2 border-b border-info/35 bg-info/5 p-3 2xl:p-4">
-      <div className="min-w-0 flex-1 space-y-1.5">{children}</div>
+    <header
+      data-lw="pane-plate"
+      className="flex shrink-0 items-start gap-2 border-b border-info/35 p-3 2xl:p-4"
+    >
+      <div className="min-w-0 flex-1 space-y-1.5 wrap-anywhere">{children}</div>
       {openFull && (
         <SharedTooltipTrigger
           label={gt`Open full thread`}
@@ -131,35 +90,42 @@ export function FocusPane({ model, target, onFocus, composer }: PaneProps) {
   const agents = model.buildings.flatMap((building) => building.agents);
   const rooms = model.buildings.flatMap((building) => building.groups);
   if (target.kind === "group") {
-    const room = rooms.find((group) => group.id === target.groupId);
+    const building = model.buildings.find(({ id }) => id === target.buildingId);
+    const room = building?.groups.find(({ id }) => id === target.groupId);
+    const members = building?.agents.filter((agent) => room?.memberKeys.includes(agent.key)) ?? [];
     return (
       <>
         <PaneHeader close={close}>
           <h2 className="flex items-center gap-2 text-lg font-semibold 2xl:text-2xl">
             <UsersIcon className="size-5 shrink-0" />
-            <span className="truncate">{room?.name ?? gt`Meeting room`}</span>
+            {room ? <GroupName id={room.id} name={room.name} /> : gt`Meeting room`}
           </h2>
+          {room && (
+            <div className="flex flex-wrap items-center gap-x-4" data-lw="pane-summary">
+              <span>
+                {gt`Members`} <strong data-lw="mono">{members.length}</strong>
+              </span>
+              <StatusCounts counts={statusCounts(members)} compact />
+            </div>
+          )}
         </PaneHeader>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {room ? (
-            agents
-              .filter((agent) => agent.groupId === room.id)
-              .map((agent) => (
-                <button
-                  key={agent.key}
-                  type="button"
-                  data-room-member=""
-                  onClick={() => onFocus(agentTarget(agent))}
-                  className="flex w-full items-center gap-3 border-b px-4 py-3 text-left hover:bg-info/10 focus-visible:bg-info/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-info 2xl:py-5"
-                >
-                  <StatusLight status={agent.status} />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="truncate text-base font-medium 2xl:text-xl">{agent.title}</div>
-                    <ModelLine model={agent.model} count={agent.petCount} />
-                  </div>
-                  <ChevronRightIcon className="size-5 text-muted-foreground" />
-                </button>
-              ))
+            members.map((agent) => (
+              <button
+                key={agent.key}
+                type="button"
+                data-room-member=""
+                data-lw="pane-member pane-plate"
+                onClick={() => onFocus(agentTarget(agent))}
+                className="flex w-full items-center gap-3 border-b px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-info 2xl:py-5"
+              >
+                <div className="min-w-0 flex-1 wrap-anywhere text-base 2xl:text-lg">
+                  <MemberDetails agent={agent} />
+                </div>
+                <ChevronRightIcon className="size-5 text-muted-foreground" />
+              </button>
+            ))
           ) : (
             <p role="status" className="p-4">{gt`This meeting has ended.`}</p>
           )}
@@ -172,7 +138,7 @@ export function FocusPane({ model, target, onFocus, composer }: PaneProps) {
   );
   const selected =
     target.kind === "pet" ? parent?.pets.find((pet) => pet.key === target.key) : parent;
-  const groupName = rooms.find((room) => room.id === parent?.groupId)?.name;
+  const group = rooms.find((room) => room.id === parent?.groupId);
   const breadcrumb =
     target.kind === "pet" && parent ? (
       <Button size="sm" variant="ghost-muted" onClick={() => onFocus(agentTarget(parent))}>
@@ -183,24 +149,23 @@ export function FocusPane({ model, target, onFocus, composer }: PaneProps) {
   const header = (petModel?: WorldAgentModel) => (
     <>
       {breadcrumb}
-      <h2 className="flex items-center gap-2 text-lg font-semibold 2xl:text-2xl">
-        {selected && <StatusLight status={selected.status} />}
-        <span className="truncate">{selected?.title ?? gt`Thread`}</span>
-      </h2>
+      {selected && <StatusSignal status={selected.status} named />}
+      <h2 className="text-lg font-semibold 2xl:text-2xl">{selected?.title ?? gt`Thread`}</h2>
       {selected && <SelectionModel selected={selected} petModel={petModel} />}
-      {groupName && (
-        <p className="truncate text-sm text-muted-foreground 2xl:text-base">{groupName}</p>
-      )}
+      {group && <GroupName id={group.id} name={group.name} />}
     </>
   );
   if (target.ref.environmentId === "demo") {
     return (
       <>
         <PaneHeader close={close}>{header()}</PaneHeader>
-        <p role="status" className="m-auto flex items-center gap-2 text-lg text-muted-foreground">
-          <BotIcon />
-          {gt`Demo agent`}
-        </p>
+        <div className="m-auto grid max-w-sm justify-items-center gap-3 px-6 text-center">
+          <BotIcon className="size-8 text-muted-foreground" aria-hidden />
+          <h3 className="text-lg font-semibold">{gt`Demo agent`}</h3>
+          <p role="status" className="text-muted-foreground">
+            {gt`Demo agents have no chat. Open Life World without demo mode to chat with a live agent.`}
+          </p>
+        </div>
       </>
     );
   }
@@ -227,11 +192,17 @@ function SelectionModel({
   selected: WorldAgent | WorldPet;
   petModel: WorldAgentModel | undefined;
 }) {
-  if ("model" in selected) return <ModelLine model={selected.model} count={selected.petCount} />;
+  if ("model" in selected)
+    return (
+      <>
+        <ModelLine model={selected.model} />
+        <Subagents agent={selected} />
+      </>
+    );
   return petModel ? (
-    <ModelLine model={petModel} count={0} />
+    <ModelLine model={petModel} />
   ) : (
-    <CompanyBadge company={selected.company} />
+    <CompanyBadge company={selected.company} named />
   );
 }
 

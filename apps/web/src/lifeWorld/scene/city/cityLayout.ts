@@ -1,4 +1,6 @@
 import type { Bounds2D, OrbitPose } from "../camera/cameraMath";
+import { framePoints } from "../camera/framing";
+import type { SafeArea, Viewport } from "../camera/framing";
 
 export interface CitySlot {
   readonly x: number;
@@ -81,4 +83,39 @@ export function overviewLimits(layout: CityLayout) {
     maxPitch: 1.38,
     bounds: layout.bounds,
   };
+}
+
+/** Overview safe areas: plots clear the HUD bars; badge anchors also leave room for the badge. */
+export const OVERVIEW_SAFE: SafeArea = { top: 110, bottom: 100, left: 40, right: 40 };
+export const BADGE_SAFE: SafeArea = { top: 250, bottom: 100, left: 200, right: 200 };
+const PLOT_HALF = [7.5, 6.5] as const;
+
+/**
+ * The default overview: the three-quarter angle of {@link overviewPose}, as close as the pane
+ * allows with every plot and every badge (anchored at `anchors[id]` metres up) in view.
+ */
+export function overviewFrame(
+  layout: CityLayout,
+  anchors: Readonly<Record<string, number>>,
+  view: Viewport,
+  out: OrbitPose,
+): OrbitPose {
+  const base = overviewPose(layout);
+  const slots = Object.entries(layout.slots);
+  if (slots.length === 0) return Object.assign(out, base);
+  const [hx, hz] = PLOT_HALF;
+  const ground = slots.flatMap(([, s]) =>
+    [-1, 1].flatMap((sx) => [-1, 1].map((sz) => ({ x: s.x + sx * hx, y: 0, z: s.z + sz * hz }))),
+  );
+  const tops = slots.map(([id, s]) => ({ x: s.x, y: anchors[id] ?? 0, z: s.z }));
+  return framePoints(
+    [
+      { points: ground, safe: OVERVIEW_SAFE },
+      { points: tops, safe: BADGE_SAFE },
+    ],
+    base.yaw,
+    base.pitch,
+    view,
+    out,
+  );
 }

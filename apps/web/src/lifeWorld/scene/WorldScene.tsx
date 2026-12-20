@@ -1,3 +1,4 @@
+import { useGT } from "gt-react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -6,6 +7,8 @@ import { cityLayout } from "./city/cityLayout";
 import type { CityLayout } from "./city/cityLayout";
 import { CityWorld } from "./city/CityWorld";
 import { Hud } from "./hud/Hud";
+import { TargetProjector } from "./hud/TargetArrow";
+import type { InputActions } from "./input/bindings";
 import { InputSystem } from "./input/InputSystem";
 import { perfFlag } from "./perf/perf";
 import { PerfProbe } from "./perf/PerfProbe";
@@ -82,7 +85,17 @@ function LoopControl({ visible }: { visible: boolean }) {
   return null;
 }
 
-function SceneCanvas({ visible, perf }: { visible: boolean; perf: boolean }) {
+function SceneCanvas({
+  visible,
+  perf,
+  arrow,
+  actions,
+}: {
+  visible: boolean;
+  perf: boolean;
+  arrow: RefObject<HTMLDivElement | null>;
+  actions: InputActions;
+}) {
   const model = useScene((s) => s.model);
   const layout = layoutFor(model.buildings.map(({ id }) => id));
   return (
@@ -94,8 +107,9 @@ function SceneCanvas({ visible, perf }: { visible: boolean; perf: boolean }) {
       camera={{ position: [0, 45, 40], fov: 40, near: 0.5, far: 600 }}
     >
       <LoopControl visible={visible} />
-      <InputSystem />
+      <InputSystem actions={actions} />
       <CityWorld model={model} layout={layout} />
+      <TargetProjector layout={layout} arrow={arrow} />
       {perf && <PerfProbe />}
     </Canvas>
   );
@@ -104,6 +118,7 @@ function SceneCanvas({ visible, perf }: { visible: boolean; perf: boolean }) {
 export interface WorldSceneDevProps {
   /** Dev harness only: start inside this building and floor. Read once on mount. */
   readonly initialView?: InitialView;
+  readonly onRequestWorldInput?: () => void;
 }
 
 /**
@@ -111,7 +126,19 @@ export interface WorldSceneDevProps {
  * pauses its render loop while the pane is not visible.
  */
 export default function WorldScene(props: WorldSceneProps & WorldSceneDevProps) {
-  const { model, focus, onFocus, inputActive, onRequestChatInput, initialView } = props;
+  const {
+    model,
+    focus,
+    onFocus,
+    inputActive,
+    onRequestChatInput,
+    onRequestWorldInput,
+    initialView,
+  } = props;
+  const gt = useGT();
+  const [legendOpen, setLegendOpen] = useState(false);
+  const toggleLegend = () => setLegendOpen((open) => !open);
+  const arrow = useRef<HTMLDivElement>(null);
   const [handles] = useState<SceneHandles>(() => ({
     store: createSceneStore(
       model,
@@ -128,13 +155,33 @@ export default function WorldScene(props: WorldSceneProps & WorldSceneDevProps) 
     [handles, focus, onFocus, inputActive, onRequestChatInput],
   );
   const root = useRef<HTMLDivElement>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves DOM focus to the world when it gains input
+  useLayoutEffect(() => {
+    if (inputActive) root.current?.focus({ preventScroll: true });
+  }, [inputActive]);
   const visible = usePaneVisible(root);
   const [perf] = useState(perfFlag);
   return (
-    <div ref={root} data-lw="root">
+    <div
+      ref={root}
+      data-lw="root"
+      data-input-active={inputActive || undefined}
+      tabIndex={0}
+      role="region"
+      aria-label={gt`Life World scene`}
+      onPointerDown={(event) => {
+        if (event.target instanceof HTMLCanvasElement)
+          event.currentTarget.focus({ preventScroll: true });
+      }}
+    >
       <SceneContext.Provider value={handles}>
-        <SceneCanvas visible={visible} perf={perf} />
-        <Hud />
+        <SceneCanvas
+          visible={visible}
+          perf={perf}
+          arrow={arrow}
+          actions={{ legendOpen, toggleLegend, returnToWorld: () => onRequestWorldInput?.() }}
+        />
+        <Hud arrow={arrow} legendOpen={legendOpen} onLegend={toggleLegend} />
       </SceneContext.Provider>
     </div>
   );

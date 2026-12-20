@@ -1,8 +1,6 @@
 import type { SeatPose } from "../../layout";
 
 export const CHARACTER_HEIGHT = 1.75;
-/** Height above the visor shared by the tag baseline and the selection chevron. */
-export const TAG_OFFSET = 0.63;
 
 export function identityHash(id: string): number {
   let hash = 2166136261;

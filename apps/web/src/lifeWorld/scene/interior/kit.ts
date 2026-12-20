@@ -1,12 +1,13 @@
 /**
- * Set-building kit: boxes, cylinders and screen quads in nested local frames, merged into one
- * geometry per material key, so a floor costs about one draw call per material. Pure geometry.
- * `at(x, y, z, yaw, fn)` runs `fn` in a frame rotated by `yaw` about +Y (local +Z faces the seat).
+ * Set-building kit: boxes, cylinders and screen quads in nested local frames. Each material key is
+ * a colour in a few shared buckets (vertex colours), so a whole floor costs one draw call per
+ * bucket. Pure geometry. `at(x, y, z, yaw, fn)` runs `fn` in a frame rotated by `yaw` about +Y.
  */
 import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  Color,
   CylinderGeometry,
   Euler,
   Matrix4,
@@ -16,7 +17,11 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-/** Lit materials (MeshStandard) and unlit glow materials (MeshBasic). See ./materials.ts. */
+/** Shared materials: three lit finishes, one unlit glow and one see-through glass. */
+export type Bucket = "matte" | "satin" | "metal" | "glow" | "glass";
+export const BUCKETS: ReadonlyArray<Bucket> = ["matte", "satin", "metal", "glow", "glass"];
+
+/** Colour names of a theme (./palette.ts). Each lands in one bucket. */
 export type MatKey =
   | "floor"
   | "rug"
@@ -37,7 +42,17 @@ export type MatKey =
   | "line"
   | "glow"
   | "ledA"
-  | "ledB";
+  | "ledB"
+  | "window"
+  | "glass";
+
+export interface Swatch {
+  readonly bucket: Bucket;
+  /** Linear working-space colour. */
+  readonly color: Color;
+}
+
+export type KitPalette = Readonly<Record<MatKey, Swatch>>;
 
 /** Screen content cell in the atlas (./screens.ts). */
 export type ScreenKind = "code" | "bars" | "graph" | "log" | "map" | "radial" | "cad" | "feed";
@@ -65,8 +80,8 @@ export interface ScreenOpts {
 }
 
 export interface MergedSet {
-  /** One merged geometry per material key. */
-  solids: Map<MatKey, BufferGeometry>;
+  /** One merged geometry per bucket. */
+  solids: Map<Bucket, BufferGeometry>;
   /** Opaque screens (MeshBasic + atlas + vertex colours). */
   screens: BufferGeometry | null;
   /** Holographic screens (additive). */
@@ -83,11 +98,32 @@ const tmpScale = new Vector3(1, 1, 1);
 const tmpEuler = new Euler();
 
 export class Kit {
-  private solids = new Map<MatKey, BufferGeometry[]>();
+  private solids = new Map<Bucket, BufferGeometry[]>();
+  private overrides = new Map<MatKey, Color>();
+  private shadeLevel = 1;
+  private tmpColor = new Color();
+  constructor(private readonly palette: KitPalette) {}
   private screens: { geo: BufferGeometry; station: number }[] = [];
   private holos: { geo: BufferGeometry; station: number }[] = [];
   private frame = new Matrix4();
   private local = new Matrix4();
+
+  /** Runs `fn` with `mat` painted `color` (sRGB hex), e.g. a meeting room in its group colour. */
+  paint(mat: MatKey, color: string | Color, fn: () => void): void {
+    const saved = this.overrides.get(mat);
+    this.overrides.set(mat, typeof color === "string" ? new Color(color) : color);
+    fn();
+    if (saved) this.overrides.set(mat, saved);
+    else this.overrides.delete(mat);
+  }
+
+  /** Runs `fn` with every colour multiplied by `level` (free desks, empty chairs). */
+  shade(level: number, fn: () => void): void {
+    const saved = this.shadeLevel;
+    this.shadeLevel *= level;
+    fn();
+    this.shadeLevel = saved;
+  }
 
   /** Runs `fn` in a child frame at (x, y, z), rotated by `yaw` about +Y. */
   at(x: number, y: number, z: number, yaw: number, fn: () => void): void {
@@ -116,8 +152,19 @@ export class Kit {
   }
 
   private add(mat: MatKey, geo: BufferGeometry): void {
-    let list = this.solids.get(mat);
-    if (!list) this.solids.set(mat, (list = []));
+    const swatch = this.palette[mat];
+    const c = this.tmpColor.copy(this.overrides.get(mat) ?? swatch.color);
+    c.multiplyScalar(this.shadeLevel);
+    const n = geo.getAttribute("position").count;
+    const colors = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute("color", new BufferAttribute(colors, 3));
+    let list = this.solids.get(swatch.bucket);
+    if (!list) this.solids.set(swatch.bucket, (list = []));
     list.push(geo);
   }
 
@@ -149,6 +196,13 @@ export class Kit {
     ry = 0,
   ): void {
     this.box(mat, x, y0 + h / 2, z, sx, h, sz, ry);
+  }
+
+  /** Elliptic disc or column standing on y0: radii `rx` / `rz`, height `h`. */
+  oval(mat: MatKey, x: number, y0: number, z: number, rx: number, rz: number, h: number, seg = 28) {
+    const g = new CylinderGeometry(1, 1, h, seg);
+    g.scale(rx, 1, rz);
+    this.add(mat, this.place(g, x, y0 + h / 2, z, 0, 0, 0));
   }
 
   /** Vertical cylinder standing on y0. `axis` 'x' / 'z' lays it down (centre at y0 then). */
@@ -202,7 +256,7 @@ export class Kit {
 
   /** Merges everything. The kit can be dropped afterwards. */
   build(): MergedSet {
-    const solids = new Map<MatKey, BufferGeometry>();
+    const solids = new Map<Bucket, BufferGeometry>();
     let triangles = 0;
     for (const [mat, list] of this.solids) {
       const merged = mergeGeometries(list, false);

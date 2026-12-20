@@ -144,11 +144,17 @@ describe("left stick flick", () => {
       0,
       DPAD_RIGHT,
     ]);
-    p.read(centre, 470);
-    expect(p.stickEvents).toBe(0);
-    p.read(right, 480);
+    p.read(right, 707);
     expect(p.stickEvents).toBe(DPAD_RIGHT);
-    p.read(null, 490);
+    p.read(right, 789);
+    expect(p.stickEvents).toBe(0);
+    p.read(right, 790);
+    expect(p.stickEvents).toBe(DPAD_RIGHT);
+    p.read(centre, 800);
+    expect(p.stickEvents).toBe(0);
+    p.read(right, 810);
+    expect(p.stickEvents).toBe(DPAD_RIGHT);
+    p.read(null, 820);
     expect(p.stickEvents).toBe(0);
   });
 });

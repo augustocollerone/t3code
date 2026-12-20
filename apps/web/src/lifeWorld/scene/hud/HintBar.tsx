@@ -1,27 +1,39 @@
 import { useGT } from "gt-react";
 import { ButtonPrompt } from "../input/ButtonPrompt";
-import type { PadKind } from "../input/controls";
 import { useInputStatus, useRuntime, useScene } from "../state/context";
 import { setHudElement } from "../state/runtime";
 
-/** Bottom bar: the prompts for the current view and device, and the input owner. */
-export function HintBar() {
+export function useInputOwnership(chat: boolean) {
+  const gt = useGT();
+  return chat ? gt`Chat has input` : gt`World has input`;
+}
+
+export function HintBar({ legendOpen }: { legendOpen: boolean }) {
   const gt = useGT();
   const runtime = useRuntime();
   const mode = useScene((s) => s.mode);
   const focused = useScene((s) => s.host.focus !== null);
   const inputActive = useScene((s) => s.host.inputActive);
+  const available = useScene((s) => s.buildingId !== null);
   const multiFloor = useScene((s) =>
     s.buildingId ? (s.plans[s.buildingId]?.floors.length ?? 1) > 1 : false,
   );
   const hasRooms = useScene((s) =>
     s.buildingId ? (s.plans[s.buildingId]?.floors[s.floor]?.rooms.length ?? 0) > 0 : false,
   );
+  const hasPets = useScene((s) => {
+    if (s.target?.kind === "pet") return true;
+    if (s.target?.kind !== "agent") return false;
+    const key = s.target.key;
+    return s.model.buildings.some((b) => b.agents.some((a) => a.key === key && a.pets.length > 0));
+  });
+  const device = useInputStatus((s) => s.activeDevice);
   const pad = useInputStatus((s) => s.gamepad);
-  const padLabel: Record<PadKind, string> = {
-    "dualsense-edge": gt`DualSense Edge`,
-    dualsense: gt`DualSense`,
-    dualshock4: gt`DualShock 4`,
+  const ownership = useInputOwnership(!inputActive);
+  const padLabel = {
+    "dualsense-edge": "DualSense Edge",
+    dualsense: "DualSense",
+    dualshock4: "DualShock 4",
     gamepad: gt`Gamepad`,
   };
   return (
@@ -30,32 +42,44 @@ export function HintBar() {
       data-lw="hintbar panel"
       data-inactive={!inputActive || undefined}
     >
-      <span data-lw="prompts">
+      {!inputActive && (
+        <div data-lw="input-owner" role="status">
+          <strong>{ownership}</strong>
+          <ButtonPrompt action="return" label={gt`Return to world`} />
+        </div>
+      )}
+      <div data-lw="prompts">
         {mode === "overview" ? (
           <>
-            <ButtonPrompt action="enter" label={gt`Enter`} />
-            <ButtonPrompt action="cycle" label={gt`Building`} />
+            {available && <ButtonPrompt action="enter" label={gt`Enter building`} />}
             <ButtonPrompt action="pan" label={gt`Pan`} />
-            <ButtonPrompt action="orbit" label={gt`Orbit`} />
-            <ButtonPrompt action="zoom" label={gt`Zoom`} />
           </>
         ) : (
           <>
             <ButtonPrompt action="move" label={gt`Select`} />
-            <ButtonPrompt action="confirm" label={gt`Open`} />
-            {multiFloor && <ButtonPrompt action="floor" label={gt`Floor`} />}
-            {hasRooms && <ButtonPrompt action="room" label={gt`Room`} />}
-            <ButtonPrompt action="pets" label={gt`Sub-agents`} />
-            <ButtonPrompt action="back" label={focused ? gt`Close` : gt`Overview`} />
-            <ButtonPrompt action="cycle" label={gt`Building`} />
+            {multiFloor && (
+              <span data-lw="mobile-floor-prompt">
+                <ButtonPrompt action="floor" label={gt`Change floor`} />
+              </span>
+            )}
+            {hasRooms && <ButtonPrompt action="room" label={gt`Rooms`} />}
+            {hasPets && <ButtonPrompt action="pets" label={gt`Sub-agents`} />}
           </>
         )}
-        <ButtonPrompt action="chat" label={gt`Chat`} />
-      </span>
-      <span data-lw="device mono" data-connected={pad !== null || undefined}>
-        <span data-lw="dot" aria-hidden />
-        {pad ? padLabel[pad] : gt`Keyboard`}
-        {!inputActive && <span data-lw="device-off">{gt`Input in chat`}</span>}
+        <ButtonPrompt action="orbit" label={gt`Orbit`} />
+        <ButtonPrompt action={mode === "overview" ? "zoom" : "zoomInterior"} label={gt`Zoom`} />
+        {available && <ButtonPrompt action="cycle" label={gt`Building`} />}
+        {(legendOpen || focused || mode === "interior") && (
+          <ButtonPrompt
+            action="back"
+            label={legendOpen ? gt`Close legend` : focused ? gt`Close pane` : gt`Overview`}
+          />
+        )}
+        {focused && inputActive && <ButtonPrompt action="chat" label={gt`Give chat input`} />}
+      </div>
+      <span data-lw="device mono">
+        <span data-lw="dot" data-connected={device === "gamepad" || undefined} aria-hidden />
+        {device === "gamepad" && pad ? padLabel[pad] : gt`Keyboard`}
       </span>
     </footer>
   );

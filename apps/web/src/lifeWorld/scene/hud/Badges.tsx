@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import type { CSSProperties } from "react";
-import { T, Var } from "gt-react";
+import { useGT } from "gt-react";
 import type { WorldBuilding } from "../../model";
 import { KINDS } from "../buildingKinds";
 import { useRuntime, useScene, useSceneApi } from "../state/context";
@@ -14,6 +14,7 @@ import { StatusCounts } from "./StatusCounts";
  * React renders it only when its data or the selection change.
  */
 function Badge({ building }: { building: WorldBuilding }) {
+  const gt = useGT();
   const ref = useRef<HTMLDivElement>(null);
   const runtime = useRuntime();
   const store = useSceneApi();
@@ -35,7 +36,9 @@ function Badge({ building }: { building: WorldBuilding }) {
       data-selected={selected || undefined}
       style={{ "--lw-b-accent": kind.accent } as CSSProperties}
     >
-      <div
+      <button
+        type="button"
+        aria-label={gt`Enter ${{ building: building.title }}`}
         data-lw="badge-card"
         onPointerEnter={() => store.getState().selectBuilding(building.id)}
         onClick={() => store.getState().enterBuilding(building.id)}
@@ -46,23 +49,17 @@ function Badge({ building }: { building: WorldBuilding }) {
         </span>
         <span data-lw="badge-stats">
           <span data-lw="total">
-            <span data-lw="count-k">
-              <T>Agents</T>
-            </span>
+            <span data-lw="count-k">{gt`Agents`}</span>
             <span data-lw="count-v mono">{pad2(agents)}</span>
           </span>
           {floors > 1 && (
             <span data-lw="total">
-              <span data-lw="count-k">
-                <T>
-                  <Var>{floors}</Var> floors
-                </T>
-              </span>
+              <span data-lw="count-k">{gt`${{ floors }} floors`}</span>
             </span>
           )}
         </span>
         <StatusCounts counts={statusCounts(building.agents)} compact />
-      </div>
+      </button>
       <span data-lw="badge-stem" aria-hidden />
     </div>
   );

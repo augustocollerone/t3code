@@ -3,14 +3,18 @@ import type { SeatPose } from "../../layout";
 import { STATUS_COLOR } from "../status";
 
 export const AGENT_MODEL = "/life-world/models/agent.glb";
-export const PET_MODEL = "/life-world/models/pet.glb";
+export const AGENT_LOD_MODEL = "/life-world/models/agent-lod1.glb";
+export const PET_MODEL = "/life-world/models/pet-lod1.glb";
+
+export function robotLevel(selected: boolean, focused: boolean) {
+  return selected || focused ? 0 : 1;
+}
 
 /** The four baked activity clips, plus the camera-facing `talk` overlay for the focused agent. */
 export const ACTIVITIES = ["working", "review", "blocked", "idle"] as const;
 export type Activity = (typeof ACTIVITIES)[number];
 export const CLIP_STATES = [...ACTIVITIES, "talk"] as const;
 export type ClipState = (typeof CLIP_STATES)[number];
-export const PET_CLIP = "hover";
 
 export const ACTIVITY_OF: Record<AgentStatus, Activity> = {
   working: "working",
@@ -43,12 +47,11 @@ export type Pose = Record<Activity, number> & { attention: number };
 export type ClipWeights = Record<ClipState, number>;
 
 /**
- * Mixer weights. The `talk` overlay takes its share from the activities, but a review agent
- * already faces the viewer and a blocked one keeps half its crossed arms, so the status stays
- * readable while focused. The weights add up to 1.
+ * The focused overlay turns the agent toward chat. Keep enough of each base clip to
+ * preserve typing, a raised hand, crossed arms or the idle posture.
  */
 export function clipWeights(p: Pose, out: ClipWeights): ClipWeights {
-  const talk = p.attention * (1 - 0.45 * p.review - 0.5 * p.blocked);
+  const talk = p.attention * (0.3 * p.working + 0.12 * p.review + 0.22 * p.blocked + 0.4 * p.idle);
   const rest = 1 - talk;
   out.working = p.working * rest;
   out.review = p.review * rest;

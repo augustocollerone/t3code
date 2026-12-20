@@ -8,19 +8,22 @@ import { riseLevel } from "./cutaway";
 import { buildFloorSet } from "./floorSet";
 import type { FloorSet } from "./floorSet";
 import { applyOccupancy } from "./kit";
-import type { MatKey } from "./kit";
-import { GLOW_KEYS } from "./palette";
+import type { Bucket, KitPalette } from "./kit";
 import type { InteriorMaterials } from "./palette";
 
-const EMPTY_SCREEN = 0.18;
+/** Screens of free desks stay off. */
+const EMPTY_SCREEN = 0.03;
+/** A floor switch slides the new floor in over this many seconds. */
+export const FLOOR_SWITCH_S = 0.32;
 
 function buildLitFloor(
   kind: BuildingKind,
   floor: PlanFloor,
   seats: Readonly<Record<string, PlanSeat>>,
   offset: readonly [number, number],
+  palette: KitPalette,
 ): FloorSet {
-  const set = buildFloorSet({ kind, floor, seats, offset });
+  const set = buildFloorSet({ kind, floor, seats, offset, palette });
   const occupied = new Set<number>();
   floor.desks.forEach((d, i) => {
     if (d.agentKey !== null) occupied.add(i);
@@ -36,59 +39,71 @@ function disposeSet(set: FloorSet): void {
   set.holos?.dispose();
 }
 
+interface StepState {
+  rise: number;
+  born: number;
+  elevation: number;
+}
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
 function stepFloorSet(
   group: Group | null,
-  last: { rise: number },
+  last: StepState,
   fx: BuildingFx,
   mats: InteriorMaterials,
   gl: WebGLRenderer,
   t: number,
 ): void {
   if (!group) return;
-  const rise = riseLevel(fx.cut);
+  if (last.born < 0) last.born = t;
+  const enter = smooth(Math.min((t - last.born) / FLOOR_SWITCH_S, 1));
+  const rise = riseLevel(fx.cut) * enter;
   group.visible = rise > 0.002;
   if (rise !== last.rise) {
     last.rise = rise;
     group.scale.set(1, Math.max(rise, 0.002), 1);
+    group.position.y = last.elevation + (enter - 1) * 0.5;
     gl.shadowMap.needsUpdate = true;
   }
   if (!group.visible) return;
   const on = Math.min(Math.max((rise - 0.55) / 0.45, 0), 1);
   mats.screen.color.setScalar(on * (0.97 + 0.03 * Math.sin(t * 7.3)));
   mats.holo.opacity = 0.9 * on * (0.94 + 0.06 * Math.sin(t * 3.1));
-  (mats.solid.ledA as MeshBasicMaterial).color.copy(mats.ledA).multiplyScalar(on);
-  (mats.solid.ledB as MeshBasicMaterial).color.copy(mats.ledB).multiplyScalar(on);
+  (mats.buckets.glow as MeshBasicMaterial).color.setScalar(0.25 + 0.75 * on);
 }
 
 function SolidMesh({
-  matKey,
+  bucket,
   geometry,
   mats,
 }: {
-  matKey: MatKey;
+  bucket: Bucket;
   geometry: BufferGeometry;
   mats: InteriorMaterials;
 }) {
-  const glow = GLOW_KEYS.has(matKey);
+  const lit = bucket !== "glow" && bucket !== "glass";
   return (
     <mesh
       geometry={geometry}
-      material={mats.solid[matKey]}
-      castShadow={!glow && matKey !== "floor" && matKey !== "rug"}
-      receiveShadow={!glow}
+      material={mats.buckets[bucket]}
+      castShadow={lit}
+      receiveShadow={lit}
+      renderOrder={bucket === "glass" ? 1 : 0}
     />
   );
 }
 
 /**
- * The active floor in full detail: merged geometry per material, about 20 draw calls. It rises
- * from the floor as the facade opens, then its screens light up.
+ * The active floor in full detail: merged geometry per bucket, seven draw calls at most. It rises
+ * from the floor as the facade opens (or slides in on a floor switch), then its screens light up.
  */
 export function FloorSetMesh({
   kind,
   floor,
   seats,
   offset,
+  palette,
   mats,
   fx,
 }: {
@@ -96,25 +111,28 @@ export function FloorSetMesh({
   floor: PlanFloor;
   seats: Readonly<Record<string, PlanSeat>>;
   offset: readonly [number, number];
+  palette: KitPalette;
   mats: InteriorMaterials;
   fx: BuildingFx;
 }) {
-  const set = buildLitFloor(kind, floor, seats, offset);
+  const set = buildLitFloor(kind, floor, seats, offset, palette);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- frees the merged GPU geometry of this floor
   useEffect(() => () => disposeSet(set), [set]);
   const gl = useThree((s) => s.gl);
   const group = useRef<Group>(null);
-  const last = useRef({ rise: -1 });
+  const last = useRef<StepState>({ rise: -1, born: -1, elevation: floor.elevation });
   useFrame((state) =>
     stepFloorSet(group.current, last.current, fx, mats, gl, state.clock.elapsedTime),
   );
   return (
     <group ref={group} visible={false} name={`Floor_Set_${floor.index}`}>
-      {[...set.solids].map(([key, geo]) => (
-        <SolidMesh key={key} matKey={key} geometry={geo} mats={mats} />
-      ))}
-      {set.screens && <mesh geometry={set.screens} material={mats.screen} />}
-      {set.holos && <mesh geometry={set.holos} material={mats.holo} renderOrder={2} />}
+      <group position={[0, -floor.elevation, 0]}>
+        {[...set.solids].map(([key, geo]) => (
+          <SolidMesh key={key} bucket={key} geometry={geo} mats={mats} />
+        ))}
+        {set.screens && <mesh geometry={set.screens} material={mats.screen} />}
+        {set.holos && <mesh geometry={set.holos} material={mats.holo} renderOrder={2} />}
+      </group>
     </group>
   );
 }

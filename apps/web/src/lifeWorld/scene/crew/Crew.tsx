@@ -1,19 +1,20 @@
 import { useGLTF } from "@react-three/drei";
-import { Component, Suspense } from "react";
+import { Component, Suspense, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import type { WorldAgent } from "../../model";
-import { DESK_HEIGHT } from "../../layout";
+import { MAX_DESK_PETS, CELLS_PER_FLOOR } from "../../layout";
 import type { PlanRoom, PlanSeat } from "../../layout";
 import type { BuildingFx } from "../state/runtime";
 import type { SceneTarget } from "../state/store";
-import { AGENT_MODEL, PET_MODEL } from "./agentModel";
-import { CrewMember } from "./CrewMember";
-import { characterHeadHeight, TAG_OFFSET } from "./identity";
-import { Pets, placePets } from "./Pets";
-import type { PetOverflow, PetPlacement } from "./Pets";
+import { AGENT_MODEL, AGENT_LOD_MODEL, PET_MODEL } from "./agentModel";
+import { Robots, type Member } from "./CrewMember";
+import { Nameplates } from "./Nameplate";
+import { Pets } from "./Pets";
+import { placePets } from "./pet";
 import { Selection } from "./Selection";
 
 useGLTF.preload(AGENT_MODEL, false);
+useGLTF.preload(AGENT_LOD_MODEL, false);
 useGLTF.preload(PET_MODEL, false);
 
 class CrewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -26,10 +27,6 @@ class CrewBoundary extends Component<{ children: ReactNode }, { failed: boolean 
   }
 }
 
-/**
- * Everything the crew of one floor needs, already resolved. A per-floor instanced renderer can
- * replace <Crew> behind the same props.
- */
 export interface CrewProps {
   readonly seats: ReadonlyArray<PlanSeat>;
   readonly agents: ReadonlyMap<string, WorldAgent>;
@@ -42,79 +39,77 @@ export interface CrewProps {
   readonly fx: BuildingFx;
 }
 
-function CrewSelection({
-  seats,
-  pets,
-  target,
-  accent,
-  fx,
-}: Pick<CrewProps, "seats" | "target" | "accent" | "fx"> & { pets: ReadonlyArray<PetPlacement> }) {
-  if (target?.kind === "agent") {
-    const seat = seats.find((s) => s.agentKey === target.key);
-    if (!seat) return null;
-    return (
-      <Selection
-        position={seat.position}
-        yaw={seat.yaw}
-        chevronY={characterHeadHeight(seat.pose) + TAG_OFFSET}
-        accent={accent}
-        fx={fx}
-      />
-    );
-  }
-  if (target?.kind === "pet") {
-    const pet = pets.find((p) => p.key === target.key);
-    if (!pet) return null;
-    const [x, y, z] = pet.position;
-    return (
-      <Selection
-        position={[x, y - DESK_HEIGHT * 0.02, z]}
-        yaw={pet.yaw}
-        chevronY={0.6}
-        size={0.3}
-        accent={accent}
-        fx={fx}
-      />
-    );
-  }
-  return null;
+function mediaQuery() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)");
+}
+function subscribeMotion(update: () => void) {
+  const query = mediaQuery();
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
+}
+function prefersReducedMotion() {
+  return mediaQuery().matches;
 }
 
 export function Crew({ seats, agents, rooms, target, focusedKey, accent, fx }: CrewProps) {
-  const pets: PetPlacement[] = [];
-  const overflow: PetOverflow[] = [];
+  const reduced = useSyncExternalStore(subscribeMotion, prefersReducedMotion);
+  const members: Member[] = [];
   for (const seat of seats) {
     const agent = agents.get(seat.agentKey);
-    if (!agent || agent.petCount === 0) continue;
-    const placed = placePets(agent, seat, seat.roomId ? (rooms.get(seat.roomId) ?? null) : null);
-    pets.push(...placed.pets);
-    if (placed.overflow) overflow.push(placed.overflow);
+    if (!agent) continue;
+    const selected = target?.kind === "agent" && target.key === agent.key;
+    const focused = focusedKey === agent.key;
+    const active =
+      target?.kind === "room"
+        ? seat.roomId === target.roomId
+        : target?.kind === "pet" && target.parentKey === agent.key;
+    const dim =
+      !!(target || focusedKey) &&
+      !selected &&
+      !focused &&
+      !active &&
+      !agent.pets.some((p) => p.key === focusedKey);
+    members.push({ seat, agent, selected, focused, dim });
   }
-  const focusedParent = focusedKey
-    ? (pets.find((p) => p.key === focusedKey)?.parentKey ?? focusedKey)
-    : null;
+  const { pets, overflow } = placePets(
+    members,
+    rooms,
+    target?.kind === "pet" ? target.key : null,
+    focusedKey,
+  );
+  const agent = members.find((m) => m.selected);
+  const pet = pets.find((p) => p.selected);
+  const position = agent?.seat.position ?? pet?.position;
   return (
     <CrewBoundary>
       <Suspense fallback={null}>
-        {seats.map((seat) => {
-          const agent = agents.get(seat.agentKey);
-          if (!agent) return null;
-          return (
-            <CrewMember
-              key={agent.key}
-              agent={agent}
-              seat={seat}
-              selected={target?.kind === "agent" && target.key === agent.key}
-              focused={focusedParent === agent.key}
-              dim={focusedParent !== null && focusedParent !== agent.key}
-              accent={accent}
-              fx={fx}
-            />
-          );
-        })}
-        <Pets pets={pets} overflow={overflow} focusedKey={focusedKey} fx={fx} />
+        <Robots members={members} fx={fx} reduced={reduced} />
+        <Pets
+          key={seats[0]?.floor}
+          pets={pets}
+          capacity={CELLS_PER_FLOOR * MAX_DESK_PETS}
+          fx={fx}
+          reduced={reduced}
+        />
+        <Nameplates
+          members={members}
+          pets={pets}
+          overflow={overflow}
+          rooms={rooms}
+          accent={accent}
+          fx={fx}
+          reduced={reduced}
+        />
+        {position && (
+          <Selection
+            position={position}
+            size={pet ? 0.21 : 1}
+            accent={accent}
+            fx={fx}
+            reduced={reduced}
+          />
+        )}
       </Suspense>
-      <CrewSelection seats={seats} pets={pets} target={target} accent={accent} fx={fx} />
     </CrewBoundary>
   );
 }

@@ -11,6 +11,7 @@ export type Command =
   | "room"
   | "pets"
   | "chat"
+  | "legend"
   | "up"
   | "down"
   | "left"
@@ -44,6 +45,7 @@ export function padCommands(events: number, stickEvents: number, mode: SceneMode
   if (events & bit(PAD.l1)) out.push("prevBuilding");
   if (events & bit(PAD.r1)) out.push("nextBuilding");
   if (events & (bit(PAD.options) | bit(PAD.touchpad))) out.push("chat");
+  if (events & bit(PAD.create)) out.push("legend");
   if (mode === "interior") {
     if (events & bit(PAD.square)) out.push("pets");
     if (events & bit(PAD.triangle)) out.push("room");
@@ -78,7 +80,7 @@ export function keyAction(code: string, key: string, mode: SceneMode): KeyAction
     case "KeyA":
     case "KeyS":
     case "KeyD":
-      return "pan";
+      return mode === "overview" ? "pan" : null;
     case "Enter":
     case "NumpadEnter":
     case "Space":
@@ -100,6 +102,8 @@ export function keyAction(code: string, key: string, mode: SceneMode): KeyAction
       return mode === "interior" ? "room" : null;
     case "KeyP":
       return mode === "interior" ? "pets" : null;
+    case "KeyL":
+      return "legend";
     case "Tab":
       return "chat";
   }
@@ -117,14 +121,21 @@ export const NO_REPEAT: ReadonlySet<Command> = new Set([
   "room",
   "pets",
   "chat",
+  "legend",
 ]);
 
-export function runCommand(state: SceneState, command: Command): void {
+export interface InputActions {
+  readonly legendOpen: boolean;
+  readonly toggleLegend: () => void;
+  readonly returnToWorld: () => void;
+}
+
+export function runCommand(state: SceneState, command: Command, actions: InputActions): void {
   switch (command) {
     case "confirm":
       return state.confirm();
     case "back":
-      return state.back();
+      return actions.legendOpen ? actions.toggleLegend() : state.back();
     case "prevBuilding":
       return state.cycleBuilding(-1);
     case "nextBuilding":
@@ -138,7 +149,10 @@ export function runCommand(state: SceneState, command: Command): void {
     case "pets":
       return state.cyclePet();
     case "chat":
-      return state.requestChat();
+      if (state.host.focus) state.requestChat();
+      return;
+    case "legend":
+      return actions.toggleLegend();
     default:
       return state.navigate(command);
   }

@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BoxGeometry, EdgesGeometry, MeshBasicMaterial } from "three";
 import type { Group, LineBasicMaterial, PointLight } from "three";
 import type { WorldBuilding } from "../../model";
@@ -90,6 +90,20 @@ const CORNERS = [
   [-1, -1],
 ] as const;
 
+/** The interior stays mounted after the building closes until its cutaway has eased shut. */
+function useInteriorMounted(open: boolean, fx: BuildingFx): boolean {
+  const [closing, setClosing] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    setClosing(!open);
+  }
+  useFrame(() => {
+    if (closing && fx.cut < 0.02) setClosing(false);
+  });
+  return open || closing;
+}
+
 export function Building({ building, slot }: { building: WorldBuilding; slot: CitySlot }) {
   const kind = KINDS[building.kind];
   const store = useSceneApi();
@@ -97,6 +111,7 @@ export function Building({ building, slot }: { building: WorldBuilding; slot: Ci
   const fx = buildingFx(runtime, building.id);
   const floors = useScene((s) => s.plans[building.id]?.floors.length ?? 1);
   const open = useScene((s) => s.mode === "interior" && s.buildingId === building.id);
+  const mounted = useInteriorMounted(open, fx);
   const clip = createClip(CUTAWAY[building.kind], slot.x);
   const [px, pz] = kind.pad;
   const padEdges = new EdgesGeometry(new BoxGeometry(px, 0.24, pz));
@@ -171,6 +186,7 @@ export function Building({ building, slot }: { building: WorldBuilding; slot: Ci
           />
         </lineSegments>
         <BuildingModel
+          kind={building.kind}
           url={kind.model}
           accent={kind.accent}
           fx={fx}
@@ -178,7 +194,7 @@ export function Building({ building, slot }: { building: WorldBuilding; slot: Ci
           upperFloors={floors - 1}
         />
       </group>
-      {open && (
+      {mounted && (
         <group position={[ox, 0, oz]}>
           <BuildingInterior building={building} fx={fx} clip={clip} />
           <FloorCrew building={building} fx={fx} />

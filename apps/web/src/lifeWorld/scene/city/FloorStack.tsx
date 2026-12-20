@@ -1,80 +1,113 @@
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import type { Group } from "three";
-import { FLOOR_HEIGHT } from "../../layout";
+import type { BufferGeometry, Group, Material, Object3D } from "three";
+import type { BuildingKind } from "../../model";
+import { Kit } from "../interior/kit";
+import type { Bucket } from "../interior/kit";
+import { createBucketMaterials, themePalette } from "../interior/palette";
+import { STOREY_HEIGHT, closedStorey } from "../interior/storey";
 import type { BuildingFx } from "../state/runtime";
-import { createStackPalette, disposeStackPalette } from "./materials";
+import { FACADE, stackHeight, stackLevel } from "./stack";
 
-export interface Footprint {
-  readonly top: number;
-  readonly cx: number;
-  readonly cz: number;
-  readonly width: number;
-  readonly depth: number;
+function buildStack(kind: BuildingKind, accent: string, floors: number) {
+  const k = new Kit(themePalette(kind, accent));
+  const { rect } = FACADE[kind];
+  const h = STOREY_HEIGHT[kind];
+  for (let i = 0; i < floors; i++) closedStorey(k, kind, rect, i * h, h);
+  return k.build();
 }
 
-const STOREY = FLOOR_HEIGHT * 0.86;
+interface StackState {
+  level: number;
+  height: number;
+  roofY: number | null;
+}
 
-function setStackVisible(group: Group | null, fx: BuildingFx): void {
-  if (group) group.visible = fx.cut < 0.35;
+function stepStack(
+  group: Group | null,
+  roof: Object3D | null,
+  last: StackState,
+  fx: BuildingFx,
+  height: number,
+  invalidateShadows: () => void,
+): void {
+  const level = stackLevel(fx.cut);
+  if (roof && last.roofY === null) last.roofY = roof.position.y;
+  if (level === last.level && height === last.height) return;
+  last.level = level;
+  last.height = height;
+  if (group) {
+    group.visible = level > 0.002;
+    group.scale.y = Math.max(level, 0.002);
+  }
+  if (roof && last.roofY !== null) roof.position.y = last.roofY + height * level;
+  invalidateShadows();
 }
 
 /**
- * Upper floors of the plan, stacked on the GLB facade in the overview so a busy building visibly
- * grows. The interior view replaces them with the plan's own floors.
+ * Upper floors of the plan stacked on the GLB facade in the overview, in the building's facade
+ * style, with the model's roof lifted on top. They sink into the facade while it opens.
  */
 export function FloorStack({
+  kind,
   floors,
-  footprint,
   accent,
   fx,
+  roof,
 }: {
+  kind: BuildingKind;
   floors: number;
-  footprint: Footprint;
   accent: string;
   fx: BuildingFx;
+  roof: Object3D | null;
 }) {
-  const palette = createStackPalette(accent);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- frees the GPU materials of this stack
-  useEffect(() => () => disposeStackPalette(palette), [palette]);
+  const set = buildStack(kind, accent, Math.max(0, floors));
+  const mats = createBucketMaterials();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- frees the merged GPU geometry and materials of this stack
+  useEffect(
+    () => () => {
+      for (const g of set.solids.values()) g.dispose();
+      for (const m of Object.values(mats)) m.dispose();
+    },
+    [set, mats],
+  );
+  const gl = useThree((s) => s.gl);
   const group = useRef<Group>(null);
-  useFrame(() => setStackVisible(group.current, fx));
+  const last = useRef<StackState>({ level: -1, height: -1, roofY: null });
+  const height = stackHeight(kind, floors);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- puts the lifted three.js roof back when the stack unmounts
+  useEffect(() => {
+    const state = last.current;
+    return () => {
+      if (roof && state.roofY !== null) roof.position.y = state.roofY;
+      state.roofY = null;
+      state.level = -1;
+    };
+  }, [roof]);
+  useFrame(() =>
+    stepStack(group.current, roof, last.current, fx, height, () => {
+      gl.shadowMap.needsUpdate = true;
+    }),
+  );
   if (floors <= 0) return null;
-  const w = footprint.width;
-  const d = footprint.depth;
   return (
-    <group ref={group} position={[footprint.cx, footprint.top, footprint.cz]} name="Floor_Stack">
-      {Array.from({ length: floors }, (_, i) => (
-        <group key={i} position={[0, i * STOREY, 0]}>
-          <mesh position={[0, 0.12, 0]} material={palette.slab} castShadow receiveShadow>
-            <boxGeometry args={[w, 0.24, d]} />
-          </mesh>
-          <mesh position={[0, 0.24 + (STOREY - 0.5) / 2, 0]} material={palette.glass}>
-            <boxGeometry args={[w - 0.5, STOREY - 0.5, d - 0.5]} />
-          </mesh>
-          {[-1, 1].flatMap((sx) =>
-            [-1, 1].map((sz) => (
-              <mesh
-                key={`${sx}${sz}`}
-                position={[(sx * (w - 0.5)) / 2, 0.24 + (STOREY - 0.5) / 2, (sz * (d - 0.5)) / 2]}
-                material={palette.frame}
-                castShadow
-              >
-                <boxGeometry args={[0.16, STOREY - 0.5, 0.16]} />
-              </mesh>
-            )),
-          )}
-          <mesh position={[0, 0.25, d / 2 + 0.005]} material={palette.neon}>
-            <boxGeometry args={[w - 0.1, 0.04, 0.02]} />
-          </mesh>
-        </group>
+    <group ref={group} position={[0, FACADE[kind].top, 0]} name="Floor_Stack">
+      {[...set.solids].map(([bucket, geometry]) => (
+        <StackMesh key={bucket} bucket={bucket} geometry={geometry} mats={mats} />
       ))}
-      <mesh position={[0, floors * STOREY + 0.1, 0]} material={palette.slab} castShadow>
-        <boxGeometry args={[w + 0.1, 0.2, d + 0.1]} />
-      </mesh>
-      <mesh position={[0, floors * STOREY + 0.22, d / 2 + 0.05]} material={palette.neon}>
-        <boxGeometry args={[w, 0.05, 0.03]} />
-      </mesh>
     </group>
   );
+}
+
+function StackMesh({
+  bucket,
+  geometry,
+  mats,
+}: {
+  bucket: Bucket;
+  geometry: BufferGeometry;
+  mats: Record<Bucket, Material>;
+}) {
+  const lit = bucket !== "glow" && bucket !== "glass";
+  return <mesh geometry={geometry} material={mats[bucket]} castShadow={lit} receiveShadow={lit} />;
 }

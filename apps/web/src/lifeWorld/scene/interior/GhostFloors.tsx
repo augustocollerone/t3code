@@ -10,26 +10,24 @@ import {
   Object3D,
 } from "three";
 import type { Group, InstancedMesh } from "three";
-import type { WorldAgent } from "../../model";
-import { INTERIOR } from "../../layout";
+import type { BuildingKind, WorldAgent } from "../../model";
 import type { BuildingPlan, PlanSeat } from "../../layout";
 import type { BuildingFx } from "../state/runtime";
 import { STATUS_COLOR } from "../status";
+import { shellRect } from "./floorSet";
 
-const MARGIN = 0.35;
-const W = INTERIOR.maxX - INTERIOR.minX + 2 * MARGIN;
-const D = INTERIOR.maxZ - INTERIOR.minZ + 2 * MARGIN;
-
-function ghostResources(accent: string) {
-  const slab = new BoxGeometry(W, 0.2, D);
+function ghostResources(kind: BuildingKind, offset: readonly [number, number], accent: string) {
+  const [x0, z0, x1, z1] = shellRect(kind, offset);
+  const slab = new BoxGeometry(x1 - x0 + 0.5, 0.2, z1 - z0 + 0.5);
+  slab.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
   return {
     slab,
     edges: new EdgesGeometry(slab),
-    capsule: new CapsuleGeometry(0.16, 0.5, 2, 8),
+    capsule: new CapsuleGeometry(0.17, 0.46, 2, 8),
     fill: new MeshBasicMaterial({
       color: "#16202c",
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.62,
       depthWrite: false,
     }),
     line: new LineBasicMaterial({
@@ -58,7 +56,7 @@ function placeAgents(
   const o = new Object3D();
   const color = new Color();
   seats.forEach((seat, i) => {
-    o.position.set(seat.position[0], seat.position[1] + 0.45, seat.position[2]);
+    o.position.set(seat.position[0], seat.position[1] + 0.42, seat.position[2]);
     o.updateMatrix();
     mesh.setMatrixAt(i, o.matrix);
     mesh.setColorAt(i, color.set(STATUS_COLOR[agents.get(seat.agentKey)?.status ?? "idle"]));
@@ -105,16 +103,20 @@ export function GhostFloors({
   plan,
   active,
   agents,
+  kind,
   accent,
+  offset,
   fx,
 }: {
   plan: BuildingPlan;
   active: number;
   agents: ReadonlyMap<string, WorldAgent>;
+  kind: BuildingKind;
   accent: string;
+  offset: readonly [number, number];
   fx: BuildingFx;
 }) {
-  const res = ghostResources(accent);
+  const res = ghostResources(kind, offset, accent);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- frees the shared ghost geometry and materials
   useEffect(
     () => () => {

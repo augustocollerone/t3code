@@ -3,15 +3,12 @@ import { useRef } from "react";
 import { Vector3 } from "three";
 import type { Camera } from "three";
 import type { WorldBuilding } from "../../model";
-import { FLOOR_HEIGHT } from "../../layout";
 import { useRuntime, useSceneApi } from "../state/context";
 import { measureHud } from "../state/runtime";
 import type { SceneRuntime } from "../state/runtime";
 import type { SceneStore } from "../state/store";
 import type { CityLayout } from "./cityLayout";
-
-/** Badge anchor above the facade per kind, before the stacked floors. */
-const BADGE_HEIGHT = { workshop: 8.2, office: 12, home: 8.6 } as const;
+import { badgeAnchorHeight } from "./stack";
 
 function projectBadges(
   runtime: SceneRuntime,
@@ -32,9 +29,7 @@ function projectBadges(
     const el = badge?.el;
     if (!slot || !badge || !el) continue;
     const floors = plans[b.id]?.floors.length ?? 1;
-    v.set(slot.x, BADGE_HEIGHT[b.kind] + (floors - 1) * FLOOR_HEIGHT * 0.86, slot.z).project(
-      camera,
-    );
+    v.set(slot.x, badgeAnchorHeight(b.kind, floors), slot.z).project(camera);
     const onScreen = v.z < 1 && v.x > -1.1 && v.x < 1.1 && v.y > -1.1 && v.y < 1.6;
     let x = (v.x * 0.5 + 0.5) * width;
     let y = (-v.y * 0.5 + 0.5) * height;

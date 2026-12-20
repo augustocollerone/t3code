@@ -1,7 +1,7 @@
 /**
- * Materials of the interior sets, one palette per building (created once per mounted interior).
- * Lit surfaces are MeshStandard (characters use the same lighting); glow parts (accent strips,
- * LEDs, lamps, screens) are unlit MeshBasic with tone mapping off so the accent hue stays exact.
+ * Interior themes and the five shared bucket materials (./kit.ts) of a mounted interior. Lit
+ * buckets are MeshStandard (characters use the same lighting); glow is unlit MeshBasic with tone
+ * mapping off so accent hues stay exact; glass is a faint see-through tint. All use vertex colours.
  */
 import {
   AdditiveBlending,
@@ -12,14 +12,18 @@ import {
 } from "three";
 import type { Material, Plane, Texture } from "three";
 import type { BuildingKind } from "../../model";
-import type { MatKey } from "./kit";
+import type { Bucket, KitPalette, MatKey, Swatch } from "./kit";
 
 type Lit = [color: string, roughness: number, metalness?: number];
+type GlowKey = "accent" | "accentSoft" | "line" | "glow" | "ledA" | "ledB" | "window" | "glass";
 
 interface Theme {
-  lit: Record<Exclude<MatKey, "accent" | "accentSoft" | "line" | "glow" | "ledA" | "ledB">, Lit>;
+  lit: Record<Exclude<MatKey, GlowKey>, Lit>;
   glow: string;
   ledB: string;
+  /** Lit window panes of the procedural storeys. */
+  window: string;
+  glass: string;
 }
 
 const THEMES: Record<BuildingKind, Theme> = {
@@ -42,6 +46,8 @@ const THEMES: Record<BuildingKind, Theme> = {
     },
     glow: "#e6f7ff",
     ledB: "#34d399",
+    window: "#1c4652",
+    glass: "#9fdcf0",
   },
   office: {
     lit: {
@@ -62,6 +68,8 @@ const THEMES: Record<BuildingKind, Theme> = {
     },
     glow: "#efeaff",
     ledB: "#22d3ee",
+    window: "#2c2756",
+    glass: "#b9b0f5",
   },
   home: {
     lit: {
@@ -82,51 +90,67 @@ const THEMES: Record<BuildingKind, Theme> = {
     },
     glow: "#ffd9a0",
     ledB: "#fb7185",
+    window: "#5c3d16",
+    glass: "#ffe2bd",
   },
 };
 
-export interface InteriorMaterials {
-  solid: Record<MatKey, Material>;
-  screen: MeshBasicMaterial;
-  holo: MeshBasicMaterial;
-  /** Base colours of the animated glow materials. */
-  ledA: Color;
-  ledB: Color;
+/** Lit colours map to a bucket by finish: rough stays matte, metallic goes metal, the rest satin. */
+function bucketOf([, roughness, metalness = 0]: Lit): Bucket {
+  if (metalness >= 0.6) return "metal";
+  return roughness >= 0.8 ? "matte" : "satin";
 }
 
-/** Keys that glow (no shadows cast, unlit). */
-export const GLOW_KEYS: ReadonlySet<MatKey> = new Set<MatKey>([
-  "accent",
-  "accentSoft",
-  "line",
-  "glow",
-  "ledA",
-  "ledB",
-]);
+/** Theme colours of one building kind as kit swatches (no GPU resources). */
+export function themePalette(kind: BuildingKind, accent: string): KitPalette {
+  const t = THEMES[kind];
+  const out = {} as Record<MatKey, Swatch>;
+  for (const [key, lit] of Object.entries(t.lit) as [Exclude<MatKey, GlowKey>, Lit][]) {
+    out[key] = { bucket: bucketOf(lit), color: new Color(lit[0]) };
+  }
+  const a = new Color(accent);
+  const glow = (color: Color) => ({ bucket: "glow" as const, color });
+  out.accent = glow(a.clone());
+  out.accentSoft = glow(a.clone().multiplyScalar(0.42));
+  out.line = glow(a.clone().multiplyScalar(0.16));
+  out.glow = glow(new Color(t.glow));
+  out.ledA = glow(a.clone());
+  out.ledB = glow(new Color(t.ledB));
+  out.window = glow(new Color(t.window));
+  out.glass = { bucket: "glass", color: new Color(t.glass) };
+  return out;
+}
+
+export interface InteriorMaterials {
+  buckets: Record<Bucket, Material>;
+  screen: MeshBasicMaterial;
+  holo: MeshBasicMaterial;
+}
+
+/** The five shared materials every kit set draws with (vertex colours). */
+export function createBucketMaterials(): Record<Bucket, Material> {
+  const std = (roughness: number, metalness: number, name: string) =>
+    new MeshStandardMaterial({ vertexColors: true, roughness, metalness, name: `LWI_${name}` });
+  return {
+    matte: std(0.88, 0, "matte"),
+    satin: std(0.55, 0.15, "satin"),
+    metal: std(0.38, 0.78, "metal"),
+    glow: new MeshBasicMaterial({ vertexColors: true, toneMapped: false, name: "LWI_glow" }),
+    glass: new MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.07,
+      depthWrite: false,
+      side: DoubleSide,
+      toneMapped: false,
+      name: "LWI_glass",
+    }),
+  };
+}
 
 /** `clip`: the building's side planes (./clipping.ts), so an orbit-cut wall takes its cap with it. */
-export function createInteriorMaterials(
-  id: BuildingKind,
-  accent: string,
-  atlas: Texture,
-  clip: Plane[],
-): InteriorMaterials {
-  const t = THEMES[id];
-  const solid = {} as Record<MatKey, Material>;
-  for (const [key, [color, roughness, metalness = 0]] of Object.entries(t.lit) as [MatKey, Lit][]) {
-    solid[key] = new MeshStandardMaterial({ color, roughness, metalness, name: `LWI_${key}` });
-  }
-  const basic = (color: Color | string, name: string) =>
-    new MeshBasicMaterial({ color, toneMapped: false, name: `LWI_${name}` });
-  const a = new Color(accent);
-  solid.accent = basic(a, "accent");
-  solid.accentSoft = basic(a.clone().multiplyScalar(0.42), "accentSoft");
-  solid.line = basic(a.clone().multiplyScalar(0.16), "line");
-  solid.glow = basic(t.glow, "glow");
-  const ledA = a.clone();
-  const ledB = new Color(t.ledB);
-  solid.ledA = basic(ledA.clone(), "ledA");
-  solid.ledB = basic(ledB.clone(), "ledB");
+export function createInteriorMaterials(atlas: Texture, clip: Plane[]): InteriorMaterials {
+  const buckets = createBucketMaterials();
   const screen = new MeshBasicMaterial({
     map: atlas,
     vertexColors: true,
@@ -144,15 +168,15 @@ export function createInteriorMaterials(
     side: DoubleSide,
     name: "LWI_holo",
   });
-  for (const m of [...Object.values(solid), screen, holo]) {
+  for (const m of [...Object.values(buckets), screen, holo]) {
     m.clippingPlanes = clip;
     m.clipShadows = true;
   }
-  return { solid, screen, holo, ledA, ledB };
+  return { buckets, screen, holo };
 }
 
 export function disposeInteriorMaterials(m: InteriorMaterials): void {
-  for (const mat of Object.values(m.solid)) mat.dispose();
+  for (const mat of Object.values(m.buckets)) mat.dispose();
   m.screen.dispose();
   m.holo.dispose();
 }

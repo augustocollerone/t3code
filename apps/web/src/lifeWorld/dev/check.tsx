@@ -3,7 +3,8 @@ import "@fontsource-variable/inter";
 import "../../index.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { GTProvider } from "gt-react";
+import { GTProvider, setLocale } from "gt-react";
+import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import { buildDemoModel } from "../demo/demoModel";
 import type { FocusTarget, WorldModel } from "../model";
 import WorldScene from "../scene/WorldScene";
@@ -17,6 +18,8 @@ const agentCount = Number(params.get("agents") ?? 15);
 const building = params.get("building") ?? undefined;
 const floor = params.has("floor") ? Number(params.get("floor")) : undefined;
 const select = params.get("select");
+const debug = params.has("debug");
+const locale = SUPPORTED_LOCALES.find((option) => params.get("locale") === option);
 
 function initialFocus(model: WorldModel): FocusTarget | null {
   if (!select) return null;
@@ -27,7 +30,25 @@ function initialFocus(model: WorldModel): FocusTarget | null {
   return null;
 }
 
-const startModel = buildDemoModel(agentCount);
+const bigGroup = Number(params.get("bigGroup") ?? 0);
+
+/** `bigGroup=<n>`: the office's first n agents form one group, so n > 14 splits into linked rooms. */
+function withBigGroup(model: WorldModel, size: number): WorldModel {
+  const buildings = model.buildings.map((b) => {
+    if (b.id !== "office") return b;
+    const agents = b.agents.map((a, i) => ({ ...a, groupId: i < size ? "office-big" : null }));
+    const memberKeys = agents.filter((a) => a.groupId).map((a) => a.key);
+    return {
+      ...b,
+      agents,
+      groups: [{ id: "office-big", name: "Release train", icon: null, memberKeys }],
+    };
+  });
+  return { ...model, buildings };
+}
+
+const startModel =
+  bigGroup > 1 ? withBigGroup(buildDemoModel(agentCount), bigGroup) : buildDemoModel(agentCount);
 
 function Harness() {
   const [model] = useState(startModel);
@@ -50,6 +71,7 @@ function Harness() {
         onFocus={setFocus}
         inputActive={inputActive}
         onRequestChatInput={() => setInputActive(false)}
+        onRequestWorldInput={() => setInputActive(true)}
         initialView={
           building === undefined
             ? {}
@@ -57,6 +79,7 @@ function Harness() {
         }
       />
       <pre
+        hidden={!debug}
         className="pointer-events-none absolute top-16 right-2 m-0 font-mono text-2xs text-white/60"
         data-testid="lw-focus"
       >
@@ -69,13 +92,18 @@ function Harness() {
   );
 }
 
-const root = document.getElementById("life-world-check");
-if (root) {
-  createRoot(root).render(
-    <StrictMode>
-      <GTProvider>
-        <Harness />
-      </GTProvider>
-    </StrictMode>,
-  );
+function mountHarness() {
+  const root = document.getElementById("life-world-check");
+  if (root) {
+    createRoot(root).render(
+      <StrictMode>
+        <GTProvider>
+          <Harness />
+        </GTProvider>
+      </StrictMode>,
+    );
+  }
 }
+
+if (locale) void setLocale(locale).then(mountHarness);
+else mountHarness();

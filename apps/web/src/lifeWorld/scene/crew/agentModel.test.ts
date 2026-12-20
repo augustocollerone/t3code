@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ACTIVITY_OF, blinkAt, clipWeights, eyeLevel, signalLevels } from "./agentModel";
+import {
+  ACTIVITY_OF,
+  robotLevel,
+  blinkAt,
+  clipWeights,
+  eyeLevel,
+  signalLevels,
+} from "./agentModel";
 import type { Activity, ClipWeights } from "./agentModel";
 import { createPose, stepPose } from "./motion";
 
@@ -31,10 +38,11 @@ describe("clip weights", () => {
   });
 
   it("keeps part of the status posture while focused", () => {
-    clipWeights({ ...createPose("blocked"), attention: 1 }, weights);
-    expect(weights.blocked).toBeCloseTo(0.5);
-    clipWeights({ ...createPose("working"), attention: 1 }, weights);
-    expect(weights.talk).toBe(1);
+    for (const activity of ["working", "review", "blocked", "idle"] as const) {
+      clipWeights({ ...createPose(activity), attention: 1 }, weights);
+      expect(weights[activity]).toBeGreaterThan(0.5);
+      expect(weights.talk).toBeGreaterThan(0);
+    }
   });
 
   it("cross-fades independently of frame rate", () => {
@@ -68,5 +76,15 @@ describe("status light rhythms", () => {
     for (let t = 0; t < 60; t += 1 / 60) closed += blinkAt(t, 0.3) > 0.5 ? 1 : 0;
     expect(closed).toBeGreaterThan(0);
     expect(closed / 3600).toBeLessThan(0.03);
+  });
+});
+
+describe("floor detail budget", () => {
+  it("reserves full rigs for the cursor and open chat as selection moves", () => {
+    const levels = Array.from({ length: 23 }, (_, i) => robotLevel(i === 8, i === 14));
+    expect(levels.filter((level) => level === 0)).toHaveLength(2);
+    expect(levels[8]).toBe(0);
+    expect(levels[14]).toBe(0);
+    expect(robotLevel(true, true)).toBe(0);
   });
 });

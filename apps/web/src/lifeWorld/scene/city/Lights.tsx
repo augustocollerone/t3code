@@ -5,6 +5,7 @@ import type { AmbientLight, DirectionalLight, HemisphereLight, PointLight, SpotL
 import { FLOOR_HEIGHT, FLOOR_LEVEL } from "../../layout";
 import { KINDS } from "../buildingKinds";
 import { damp } from "../camera/cameraMath";
+import { INTERIOR_VIEW } from "../camera/poses";
 import { INTERIOR_LIGHTING } from "../interior/lighting";
 import { indexModel } from "../state/modelIndex";
 import { useSceneApi } from "../state/context";
@@ -53,7 +54,7 @@ function stepLights(
   const bx = slot.x + kind.interiorOffset[0];
   const bz = slot.z + kind.interiorOffset[1];
   const y = FLOOR_LEVEL + s.floor * FLOOR_HEIGHT;
-  const yaw = kind.focus.yaw;
+  const yaw = INTERIOR_VIEW[building.kind].yaw;
   const keep = 1 - (1 - lit.ambient) * L;
   hemi.intensity = HEMI * keep;
   amb.intensity = AMBIENT * keep;

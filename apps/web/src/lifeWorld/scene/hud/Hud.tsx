@@ -1,3 +1,4 @@
+import { useId, type RefObject } from "react";
 import { useRuntime, useScene } from "../state/context";
 import { indexModel } from "../state/modelIndex";
 import { setHudElement } from "../state/runtime";
@@ -5,7 +6,9 @@ import { Badges } from "./Badges";
 import { BuildingHeader } from "./BuildingHeader";
 import { FloorRail } from "./FloorRail";
 import { HintBar } from "./HintBar";
-import { TargetStrip } from "./TargetStrip";
+import { Legend } from "./Legend";
+import { TargetArrow } from "./TargetArrow";
+import { TargetCard } from "./TargetCard";
 import { TopBar } from "./TopBar";
 
 function InteriorHud() {
@@ -18,21 +21,33 @@ function InteriorHud() {
     <>
       <BuildingHeader building={building} plan={plan} />
       <FloorRail building={building} plan={plan} />
-      <TargetStrip plan={plan} />
+      <TargetCard plan={plan} />
     </>
   );
 }
 
-/** DOM overlay of the scene pane. Badges sit under the bars, which bound their positions. */
-export function Hud() {
+export function Hud({
+  arrow,
+  legendOpen,
+  onLegend,
+}: {
+  arrow: RefObject<HTMLDivElement | null>;
+  legendOpen: boolean;
+  onLegend: () => void;
+}) {
   const runtime = useRuntime();
   const mode = useScene((s) => s.mode);
+  const legendId = useId();
   return (
     <div ref={(el) => setHudElement(runtime, "root", el)} data-lw="hud" data-mode={mode}>
       {mode === "overview" && <Badges />}
-      <TopBar />
-      <div data-lw="hud-main">{mode === "interior" && <InteriorHud />}</div>
-      <HintBar />
+      <TopBar legendOpen={legendOpen} legendId={legendId} onLegend={onLegend} />
+      <div data-lw="hud-main">
+        {mode === "interior" && <InteriorHud />}
+        {legendOpen && <Legend id={legendId} />}
+      </div>
+      <TargetArrow arrow={arrow} />
+      <HintBar legendOpen={legendOpen} />
     </div>
   );
 }

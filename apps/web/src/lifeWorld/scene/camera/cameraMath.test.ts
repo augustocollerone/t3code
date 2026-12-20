@@ -12,7 +12,7 @@ import {
   wrapAngle,
 } from "./cameraMath";
 import type { OrbitPose } from "./cameraMath";
-import { FOCUS_FRAME, interiorPose } from "./poses";
+import { FOCUS_SPAN, interiorPose } from "./poses";
 
 const v = () => ({ x: 0, y: 0, z: 0 });
 
@@ -68,18 +68,21 @@ describe("orbit, pan and zoom", () => {
 
 describe("poses", () => {
   const slot = { x: 16, z: -7, row: 0 };
+  const view = { width: 1920, height: 1080, fov: 40 };
 
   it("flies from the overview to an interior floor", () => {
     const cur = overviewPose(cityLayout(["a", "b", "c"]));
-    const goal = interiorPose(slot, KINDS.office, 2, null, { ...cur });
+    const goal = interiorPose(slot, "office", KINDS.office.interiorOffset, 2, null, 0, 0, view, {
+      ...cur,
+    });
     let rest = Number.POSITIVE_INFINITY;
     for (let i = 0; i < 90; i++) rest = dampPose(cur, goal, 4.6, 1 / 60);
     expect(rest).toBeLessThan(0.5);
     expect(goal.ty).toBeGreaterThan(6.8);
   });
 
-  it("leans towards a focused seat and comes closer", () => {
-    const whole = interiorPose(slot, KINDS.home, 0, null, {
+  it("comes closer for a focused seat and moves towards it", () => {
+    const whole = interiorPose(slot, "home", [0, 0], 0, null, 0, 0, view, {
       tx: 0,
       ty: 0,
       tz: 0,
@@ -87,8 +90,18 @@ describe("poses", () => {
       pitch: 0,
       dist: 0,
     });
-    const framed = interiorPose(slot, KINDS.home, 0, { x: 2, z: -1, ...FOCUS_FRAME }, { ...whole });
-    expect(framed.tx - whole.tx).toBeCloseTo(2 * FOCUS_FRAME.weight);
-    expect(framed.dist).toBeLessThan(whole.dist);
+    const framed = interiorPose(
+      slot,
+      "home",
+      [0, 0],
+      0,
+      { x: 3, z: -1.5, ...FOCUS_SPAN },
+      0,
+      0,
+      view,
+      { ...whole },
+    );
+    expect(framed.tx).toBeGreaterThan(whole.tx);
+    expect(framed.dist).toBeLessThan(whole.dist * 0.8);
   });
 });

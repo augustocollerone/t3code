@@ -3,13 +3,7 @@
  * (`LW_Agent*`), with the same values as assets/blender/agents/robot.py, so every robot can carry
  * its own provider trim, display colour and dimming.
  */
-import {
-  Color,
-  MeshBasicMaterial,
-  MeshPhysicalMaterial,
-  MeshStandardMaterial,
-  Vector4,
-} from "three";
+import { MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector4 } from "three";
 import type { Material } from "three";
 
 export const SHELL = "#cfd6de";
@@ -68,26 +62,11 @@ export function agentMaterials(trimColor: string) {
     LW_AgentEye: eye,
     LW_AgentSignal: signal.material,
   };
-  // Lit materials dim together: albedo and reflections.
-  const lit = [
-    [shell, new Color(SHELL)],
-    [frame, new Color(FRAME)],
-    [rubber, new Color(RUBBER)],
-    [trim, new Color(trimColor)],
-    [visor, new Color(VISOR)],
-  ] as const;
-  function setBrightness(b: number) {
-    for (const [m, base] of lit) {
-      m.color.copy(base).multiplyScalar(b);
-      m.envMapIntensity = b;
-    }
-  }
   return {
     byName,
     eye,
     visor,
     signal,
-    setBrightness,
     dispose: () => Object.values(byName).forEach((m) => m.dispose()),
   };
 }

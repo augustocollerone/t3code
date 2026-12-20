@@ -1,10 +1,9 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { AdditiveBlending, CanvasTexture, MathUtils, SRGBColorSpace } from "three";
-import type { Camera, Group, Mesh, MeshBasicMaterial, Sprite } from "three";
+import type { Group, Mesh, MeshBasicMaterial } from "three";
 import type { Vec3 } from "../../layout";
 import type { BuildingFx } from "../state/runtime";
-import { uiScale } from "./identity";
 
 function texture(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement("canvas");
@@ -44,31 +43,18 @@ function selectionMaps(accent: string) {
       ctx.rotate(Math.PI / 4);
     }
   });
-  const column = texture(4, 256, (ctx) => {
+  const column = texture(256, 256, (ctx) => {
     const gradient = ctx.createLinearGradient(0, 0, 0, 256);
     gradient.addColorStop(0, `${accent}00`);
-    gradient.addColorStop(0.4, `${accent}72`);
+    gradient.addColorStop(0.4, `${accent}96`);
     gradient.addColorStop(1, accent);
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 4, 256);
+    ctx.globalAlpha = 0.72;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.globalAlpha = 1;
+    for (let x = 0; x < 256; x += 32) ctx.fillRect(x, 0, 1.5, 256);
   });
-  const arrow = texture(144, 96, (ctx) => {
-    ctx.lineJoin = "miter";
-    ctx.beginPath();
-    ctx.moveTo(12, 16);
-    ctx.lineTo(72, 46);
-    ctx.lineTo(132, 16);
-    for (const [color, width] of [
-      ["#06101e", 50],
-      [accent, 38],
-      ["#ffffff", 18],
-    ] as const) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.stroke();
-    }
-  });
-  return { ring, column, arrow };
+  return { ring, column };
 }
 
 interface SelectionRefs {
@@ -76,48 +62,29 @@ interface SelectionRefs {
   ring: Mesh | null;
   core: MeshBasicMaterial | null;
   beam: MeshBasicMaterial | null;
-  arrow: Sprite | null;
 }
 
-function stepSelection(
-  r: SelectionRefs,
-  fx: BuildingFx,
-  t: number,
-  camera: Camera,
-  viewWidth: number,
-  viewHeight: number,
-): void {
-  if (!r.root || !r.ring || !r.beam || !r.core || !r.arrow) return;
+function stepSelection(r: SelectionRefs, fx: BuildingFx, t: number, size: number): void {
+  if (!r.root || !r.ring || !r.beam || !r.core) return;
   const amount = MathUtils.smoothstep(fx.cut, 0.5, 0.87);
   r.root.visible = amount > 0.005;
   if (!r.root.visible) return;
   const pulse = Math.sin(t * 3.8);
   r.ring.rotation.z = t * 0.37;
-  r.ring.scale.setScalar(1 + pulse * 0.028);
+  r.ring.scale.setScalar(size * (1 + pulse * 0.035));
   r.core.opacity = amount * (0.91 + 0.09 * pulse);
-  r.beam.opacity = amount * (0.22 + 0.04 * pulse);
-  const unit =
-    (2 * uiScale(viewWidth, viewHeight)) / (viewHeight * camera.projectionMatrix.elements[5]!);
-  r.arrow.scale.set(42 * unit, 28 * unit, 1);
-  r.arrow.center.y = 1.14 + 0.11 * pulse;
-  r.arrow.material.opacity = amount;
+  r.beam.opacity = amount * (0.38 + 0.05 * pulse);
 }
 
-/**
- * The selection marker: floor reticle, an additive beam (a mesh, not a light) and a screen-sized
- * chevron above the head. `size` scales the floor parts (1 for an agent, smaller for a pet).
- */
 export function Selection({
   position,
-  yaw,
-  chevronY,
+  reduced,
   size = 1,
   accent,
   fx,
 }: {
   position: Vec3;
-  yaw: number;
-  chevronY: number;
+  reduced: boolean;
   size?: number;
   accent: string;
   fx: BuildingFx;
@@ -128,7 +95,6 @@ export function Selection({
     () => () => {
       maps.ring.dispose();
       maps.column.dispose();
-      maps.arrow.dispose();
     },
     [maps],
   );
@@ -137,11 +103,8 @@ export function Selection({
     ring: null,
     core: null,
     beam: null,
-    arrow: null,
   });
-  useFrame(({ clock, camera, size: view }) =>
-    stepSelection(refs.current, fx, clock.elapsedTime, camera, view.width, view.height),
-  );
+  useFrame(({ clock }) => stepSelection(refs.current, fx, reduced ? 0 : clock.elapsedTime, size));
   return (
     <group
       ref={(g) => void (refs.current.root = g)}
@@ -154,7 +117,7 @@ export function Selection({
         rotation={[-Math.PI / 2, 0, 0]}
         scale={size}
       >
-        <planeGeometry args={[2.72, 2.72]} />
+        <planeGeometry args={[2.15, 2.15]} />
         <meshBasicMaterial
           ref={(m) => void (refs.current.core = m)}
           map={maps.ring}
@@ -164,9 +127,9 @@ export function Selection({
           depthWrite={false}
         />
       </mesh>
-      <group rotation={[0, yaw, 0]} scale={[size, 1, size]}>
-        <mesh position={[0, 1.45, 0.25]}>
-          <cylinderGeometry args={[0.58, 1.12, 2.9, 48, 1, true]} />
+      <group scale={[size, 1, size]}>
+        <mesh position={[0, 1.6, 0]}>
+          <cylinderGeometry args={[0.39, 0.94, 3.2, 48, 1, true]} />
           <meshBasicMaterial
             ref={(m) => void (refs.current.beam = m)}
             map={maps.column}
@@ -177,21 +140,6 @@ export function Selection({
           />
         </mesh>
       </group>
-      <sprite
-        ref={(s) => void (refs.current.arrow = s)}
-        position={[0, chevronY, 0]}
-        renderOrder={102}
-        frustumCulled={false}
-      >
-        <spriteMaterial
-          map={maps.arrow}
-          toneMapped={false}
-          sizeAttenuation={false}
-          depthTest={false}
-          depthWrite={false}
-          transparent
-        />
-      </sprite>
     </group>
   );
 }

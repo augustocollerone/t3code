@@ -217,3 +217,82 @@ export function crate(
   k.block(mat, x, y0, z, s, s * 0.8, s, yaw);
   k.at(x, y0, z, yaw, () => k.box(band, 0, s * 0.62, 0, s + 0.01, 0.04, s + 0.01));
 }
+
+/** Server rack standing on y0 against a wall, front facing local +Z: LED rows and a vent. */
+export function serverRack(k: Kit, x: number, y0: number, z: number, h: number, yaw = 0): void {
+  k.at(x, y0, z, yaw, () => {
+    k.block("dark", 0, 0, 0, 0.62, h, 0.56);
+    k.box("steel", 0, h + 0.01, 0, 0.64, 0.02, 0.58);
+    const units = Math.floor((h - 0.3) / 0.2);
+    for (let i = 0; i < units; i++) {
+      const y = 0.22 + i * 0.2;
+      k.box("panel", 0, y, 0.285, 0.54, 0.14, 0.01);
+      k.box(i % 3 === 1 ? "ledB" : "ledA", -0.2, y, 0.292, 0.08, 0.018, 0.006);
+      k.box("line", 0.08, y, 0.292, 0.3, 0.01, 0.004);
+    }
+  });
+}
+
+/** Open shelf with boxes or books, on y0 against a wall, front facing local +Z. */
+export function shelf(
+  k: Kit,
+  x: number,
+  y0: number,
+  z: number,
+  w: number,
+  h: number,
+  frame: MatKey,
+  items: readonly MatKey[],
+  yaw = 0,
+): void {
+  const d = 0.34;
+  k.at(x, y0, z, yaw, () => {
+    for (const sx of [-1, 1]) k.block(frame, (sx * (w - 0.04)) / 2, 0, 0, 0.04, h, d);
+    k.block(frame, 0, 0, -d / 2 + 0.01, w, h, 0.02);
+    const levels = Math.max(2, Math.round(h / 0.42));
+    for (let i = 0; i <= levels; i++) {
+      const y = (i * (h - 0.03)) / levels;
+      k.box(frame, 0, y + 0.015, 0, w, 0.03, d);
+      if (i === levels) continue;
+      let cx = -w / 2 + 0.08;
+      let j = i * 3;
+      while (cx < w / 2 - 0.12) {
+        const bw = 0.05 + ((j * 7) % 5) * 0.025;
+        const bh = (h / levels) * (0.5 + ((j * 3) % 4) * 0.1);
+        k.block(items[j % items.length]!, cx + bw / 2, y + 0.03, 0.02, bw, bh, d * 0.7);
+        cx += bw + 0.02 + ((j * 5) % 3) * 0.05;
+        j++;
+      }
+    }
+  });
+}
+
+/** Tool wall: a pegboard panel with a few hanging tools, centred at height `y` on a wall. */
+export function pegboard(k: Kit, x: number, y: number, z: number, w: number, yaw = 0): void {
+  k.at(x, y, z, yaw, () => {
+    k.box("panel", 0, 0, 0.01, w, 0.9, 0.02);
+    k.box("accentSoft", 0, -0.46, 0.022, w, 0.012, 0.006);
+    const tools = Math.floor(w / 0.22);
+    for (let i = 0; i < tools; i++) {
+      const tx = -w / 2 + 0.14 + i * 0.22;
+      const long = i % 3 === 0;
+      k.box(
+        long ? "metal" : "steel",
+        tx,
+        long ? -0.05 : 0.08,
+        0.035,
+        0.035,
+        long ? 0.5 : 0.24,
+        0.02,
+      );
+      if (!long) k.box("dark", tx, 0.24, 0.035, 0.09, 0.05, 0.025);
+    }
+  });
+}
+
+/** Floor lamp on y0 with a glowing shade. */
+export function floorLamp(k: Kit, x: number, y0: number, z: number, frame: MatKey): void {
+  k.cyl(frame, x, y0, z, 0.14, 0.03, 10);
+  k.cyl(frame, x, y0, z, 0.02, 1.45, 6);
+  k.cyl("glow", x, y0 + 1.38, z, 0.2, 0.24, 12, 0.13);
+}

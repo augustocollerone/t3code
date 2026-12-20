@@ -17,6 +17,7 @@ import { buildDemoModel } from "../demo/demoModel";
 import { useWorldModel } from "../feed/useWorldModel";
 import type { FocusTarget, WorldModel } from "../model";
 import { FocusPane } from "./FocusPane";
+import { useInputOwnership } from "../scene/hud/HintBar";
 
 const WorldScene = lazy(() => import("../scene/WorldScene"));
 const WIDTH_KEY = "lifeWorld.chatWidth";
@@ -122,7 +123,8 @@ function World({ model, connected }: { model: WorldModel; connected: boolean }) 
   const composer = useRef<ChatComposerHandle>(null);
   const activateWorld = () => {
     setChatActive(false);
-    scene.current?.focus({ preventScroll: true });
+    const world = scene.current?.querySelector<HTMLElement>('[data-lw~="root"]');
+    world?.focus({ preventScroll: true });
   };
   const activateChat = () => {
     if (!pane.current) return;
@@ -145,6 +147,7 @@ function World({ model, connected }: { model: WorldModel; connected: boolean }) 
         ? gt`Enable Thread groups in Labs to use meeting rooms.`
         : null;
   const worldLabel = gt`Life World`;
+  const ownership = useInputOwnership(chatActive);
   const paneLabel = focus?.kind === "group" ? gt`Meeting room` : gt`Chat`;
   return (
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
@@ -159,10 +162,12 @@ function World({ model, connected }: { model: WorldModel; connected: boolean }) 
         {focus && (
           <div className="ms-auto">
             <Button size="lg" variant="outline" onClick={chatActive ? activateWorld : activateChat}>
-              <span className="text-info-foreground">{chatActive ? paneLabel : worldLabel}</span>
+              <span className={chatActive ? "text-warning-foreground" : "text-info-foreground"}>
+                {ownership}
+              </span>
               <Kbd variant="tv">{chatActive ? "Esc" : "Tab"}</Kbd>
               <ArrowRightIcon />
-              {chatActive ? worldLabel : paneLabel}
+              <span>{chatActive ? gt`Return to world` : gt`Give chat input`}</span>
             </Button>
           </div>
         )}
@@ -170,9 +175,10 @@ function World({ model, connected }: { model: WorldModel; connected: boolean }) 
       <div className="relative flex min-h-0 min-w-0 flex-1 max-sm:flex-col">
         <div
           ref={scene}
-          tabIndex={-1}
           className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-black text-white outline-none"
-          onPointerDownCapture={activateWorld}
+          onPointerDownCapture={() => {
+            if (chatActive) activateWorld();
+          }}
         >
           <RenderErrorBoundary
             fallback={<p role="alert" className="p-6">{gt`Could not load Life World.`}</p>}
@@ -184,6 +190,7 @@ function World({ model, connected }: { model: WorldModel; connected: boolean }) 
                 onFocus={select}
                 inputActive={!chatActive}
                 onRequestChatInput={activateChat}
+                onRequestWorldInput={activateWorld}
               />
             </Suspense>
           </RenderErrorBoundary>
@@ -194,8 +201,10 @@ function World({ model, connected }: { model: WorldModel; connected: boolean }) 
               ref={pane}
               tabIndex={-1}
               data-side-chat-pane=""
+              data-lw="theme"
               aria-label={paneLabel}
               className="flex min-h-0 flex-1 flex-col overflow-hidden outline-none"
+              data-input-active={chatActive || undefined}
               onFocusCapture={() => setChatActive(true)}
               onPointerDownCapture={() => setChatActive(true)}
               onClick={(event) => {
@@ -216,7 +225,7 @@ function World({ model, connected }: { model: WorldModel; connected: boolean }) 
                   composer.current?.isModelPickerOpen() ||
                   isCommandPaletteOpen() ||
                   isContextMenuOpen() ||
-                  document.querySelector(ESCAPE_LAYER_SELECTOR)
+                  event.currentTarget.ownerDocument.querySelector(ESCAPE_LAYER_SELECTOR)
                 )
                   return;
                 event.preventDefault();
