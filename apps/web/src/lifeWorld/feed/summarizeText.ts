@@ -2,7 +2,7 @@ import { decodeMarkdownString, visitMarkdownLines } from "@t3tools/shared/markdo
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const sentences = new Intl.Segmenter(undefined, { granularity: "sentence" });
-const summaryPrefix = /^(?:tl\s*;?\s*dr|summary|resumen)(?:\s*[:：.\-–—]\s*|$)/iu;
+export const summaryPrefix = /^(?:tl\s*;?\s*dr|summary|resumen)(?:\s*[:：.\-–—]\s*|$)/iu;
 
 function plainLine(line: string): string {
   return decodeMarkdownString(
@@ -20,7 +20,8 @@ function plainLine(line: string): string {
     .trim();
 }
 
-export function summarizeText(text: string, maxLength = 110): string {
+/** Readable prose lines of Markdown: no code, tables, rules or link definitions. */
+export function proseLines(text: string): string[] {
   const lines: string[] = [];
   visitMarkdownLines(text.replaceAll("\r\n", "\n"), (line, _start, code) => {
     if (code || /^\s*(?:[-_=*]{3,}|\[[^\]]+\]:|\|)/.test(line) || /\S\s*\|\s*\S/.test(line)) {
@@ -29,6 +30,11 @@ export function summarizeText(text: string, maxLength = 110): string {
     const clean = plainLine(line);
     if (/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(clean)) lines.push(clean);
   });
+  return lines;
+}
+
+export function summarizeText(text: string, maxLength = 110): string {
+  const lines = proseLines(text);
   const first = lines[0];
   const preferred = first && summaryPrefix.test(first) ? first.replace(summaryPrefix, "") : null;
   const prose = preferred ? preferred : (preferred === "" ? lines.slice(1) : lines).join(" ");

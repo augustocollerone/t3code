@@ -15,6 +15,11 @@ import type { AgentBrief, WorldBrief } from "../brief/types";
 import { BriefDetail, type AgentPaneProps, type DetailProps } from "./AgentPane";
 import {
   afterRemoval,
+  applyHeldReviews,
+  releaseHold,
+  trackHeldReviews,
+  type HeldReview,
+  type HeldReviews,
   pageShortcut,
   pageWindow,
   pushSkipped,
@@ -59,6 +64,31 @@ export interface CalmWorldProps {
 
 const SNOOZED_KEY = "lifeWorld.calm.snoozed";
 const SKIPPED_KEY = "lifeWorld.calm.skipped";
+const HELD_KEY = "lifeWorld.calm.heldReviews";
+
+function readHeld(): HeldReviews {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(HELD_KEY) ?? "{}");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    const held: Record<string, HeldReview> = {};
+    for (const [key, hold] of Object.entries(value)) {
+      if (hold && typeof hold === "object" && typeof hold.since === "string")
+        held[key] = {
+          since: hold.since,
+          state: typeof hold.state === "string" ? hold.state : null,
+        };
+    }
+    return held;
+  } catch {
+    return {};
+  }
+}
+
+function writeHeld(held: HeldReviews) {
+  try {
+    sessionStorage.setItem(HELD_KEY, JSON.stringify(held));
+  } catch {}
+}
 
 function readKeys(key: string): ReadonlyArray<string> {
   try {
@@ -81,9 +111,10 @@ function PlainHeader({ className, ...props }: ComponentPropsWithoutRef<"header">
 
 export function CalmWorld(props: CalmWorldProps) {
   const gt = useGT();
-  const { brief, location } = props;
+  const { location } = props;
   const Header = props.Header ?? PlainHeader;
   const root = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState(() => trackHeldReviews(readHeld(), props.brief));
   const [snoozed, setSnoozed] = useState(() => readKeys(SNOOZED_KEY));
   const [skipped, setSkipped] = useState(() => readKeys(SKIPPED_KEY));
   const [tabChoice, setTabChoice] = useState<{ key: string; tab: PaneTab } | null>(null);
@@ -94,6 +125,12 @@ export function CalmWorld(props: CalmWorldProps) {
   const [expanded, setExpanded] = useState(false);
   const [pageOf, setPageOf] = useState<{ id: string; page: number } | null>(null);
 
+  const tracked = trackHeldReviews(held, props.brief);
+  if (tracked !== held) {
+    setHeld(tracked);
+    writeHeld(tracked);
+  }
+  const brief = applyHeldReviews(props.brief, tracked);
   const snoozedSet = new Set(snoozed);
   const visible = visibleQueue(brief.queue, skipped, snoozedSet);
   const cursor = queueCursor(visible, location.agent, lastIndex);
@@ -143,12 +180,28 @@ export function CalmWorld(props: CalmWorldProps) {
     const nextSnoozed = [...snoozed, current.key];
     setSnoozed(nextSnoozed);
     writeKeys(SNOOZED_KEY, nextSnoozed);
+    const nextHeld = releaseHold(tracked, current.key);
+    setHeld(nextHeld);
+    writeHeld(nextHeld);
     const next = afterRemoval(
       visibleQueue(brief.queue, skipped, new Set(nextSnoozed)),
       cursor.index,
     );
     if (next) goAgent(next);
     else props.onNavigate({ view: "queue", agent: undefined }, true);
+  };
+  const done = () => {
+    if (current?.need !== "review" || cursor.kind !== "agent") return;
+    const nextHeld = releaseHold(tracked, current.key);
+    setHeld(nextHeld);
+    writeHeld(nextHeld);
+    const rest = visibleQueue(applyHeldReviews(props.brief, nextHeld).queue, skipped, snoozedSet);
+    goAgent(
+      afterRemoval(
+        rest.filter((agent) => agent.key !== current.key),
+        cursor.index,
+      ),
+    );
   };
   const showSnoozed = () => {
     setSnoozed([]);
@@ -211,6 +264,9 @@ export function CalmWorld(props: CalmWorldProps) {
           case "snooze":
             snooze();
             return true;
+          case "done":
+            done();
+            return current?.need === "review";
           case "chat":
             chooseTab("chat");
             return true;
@@ -339,6 +395,7 @@ export function CalmWorld(props: CalmWorldProps) {
             onNext={() => goAgent(stepKey(visible, cursor, 1))}
             onSkip={skip}
             onSnooze={snooze}
+            onDone={done}
             onShowSnoozed={showSnoozed}
             onTab={chooseTab}
             onOpenThread={props.onOpenThread}

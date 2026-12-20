@@ -3,7 +3,7 @@ import "@fontsource-variable/inter";
 import "../../index.css";
 import { GTProvider, setLocale, useGT } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
-import { lazy, StrictMode, Suspense, useState } from "react";
+import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import type { WorldBrief } from "../brief/types";
@@ -16,9 +16,11 @@ const PdfViewer = lazy(() => import("../../components/files/PdfViewer"));
 
 /**
  * Calm Life World without a T3 backend:
- * `life-world-check.html?agents=16&view=initiatives&initiative=billing&agent=<key>&tab=pdf&locale=es`.
+ * `life-world-check.html?agents=16&view=initiatives&initiative=billing&agent=<key>&tab=pdf&locale=es
+ * &theme=light&seen=1000`.
  */
 const params = new URLSearchParams(location.search);
+document.documentElement.classList.toggle("dark", params.get("theme") !== "light");
 const agentCount = Number(params.get("agents") ?? 16);
 const locale = SUPPORTED_LOCALES.find((option) => params.get("locale") === option);
 
@@ -96,10 +98,27 @@ function withExtraInitiatives(brief: WorldBrief, extra: number): WorldBrief {
   return { ...brief, initiatives: [...brief.initiatives, ...added] };
 }
 
+/** `seen=<ms>`: review agents turn idle after a delay, the way T3 marks a shown thread seen. */
+function markReviewsSeen(brief: WorldBrief): WorldBrief {
+  return {
+    ...brief,
+    queue: brief.queue.map((agent) =>
+      agent.need === "review" ? { ...agent, need: null, status: "idle" as const } : agent,
+    ),
+  };
+}
+
 function Harness() {
-  const [brief] = useState(() =>
+  const [brief, setBrief] = useState(() =>
     withExtraInitiatives(buildDemoBrief(agentCount), Number(params.get("extra") ?? 0)),
   );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stands in for the live feed changing under the page
+  useEffect(() => {
+    const delay = params.get("seen");
+    if (delay === null) return;
+    const timer = setTimeout(() => setBrief(markReviewsSeen), Number(delay));
+    return () => clearTimeout(timer);
+  }, []);
   const [where, setWhere] = useState(readLocation);
   return (
     <CalmWorld

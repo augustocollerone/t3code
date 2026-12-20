@@ -3,6 +3,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   BellOffIcon,
+  CheckIcon,
   ExternalLinkIcon,
   GripVerticalIcon,
   RedoIcon,
@@ -41,6 +42,7 @@ export interface QueueViewProps {
   readonly onNext: () => void;
   readonly onSkip: () => void;
   readonly onSnooze: () => void;
+  readonly onDone: () => void;
   readonly onShowSnoozed: () => void;
   readonly onTab: (tab: PaneTab) => void;
   readonly onOpenThread: (agent: AgentBrief) => void;
@@ -293,19 +295,28 @@ function QueueNav(props: QueueViewProps & { agent: AgentBrief | null }) {
       aria-label={gt`Queue`}
       className="shrink-0 space-y-2 border-t border-(--lw-border) px-8 py-3 max-sm:px-4 2xl:px-10 2xl:py-4"
     >
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Button variant="outline" size="tv" disabled={!props.canPrev} onClick={props.onPrev}>
-          <ArrowLeftIcon aria-hidden />
-          {gt({ context: "previous agent" })`Prev`}
-          <Kbd variant="tv">K</Kbd>
-        </Button>
-        <Button variant="outline" size="tv" disabled={!props.canNext} onClick={props.onNext}>
-          {gt({ context: "next agent" })`Next`}
-          <ArrowRightIcon aria-hidden />
-          <Kbd variant="tv">J</Kbd>
-        </Button>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-1.5">
+          <Button variant="outline" size="tv" disabled={!props.canPrev} onClick={props.onPrev}>
+            <ArrowLeftIcon aria-hidden />
+            {gt({ context: "previous agent" })`Prev`}
+            <Kbd variant="tv">K</Kbd>
+          </Button>
+          <Button variant="outline" size="tv" disabled={!props.canNext} onClick={props.onNext}>
+            {gt({ context: "next agent" })`Next`}
+            <ArrowRightIcon aria-hidden />
+            <Kbd variant="tv">J</Kbd>
+          </Button>
+        </div>
         {agent && (
-          <>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {agent.need === "review" && (
+              <Button variant="ghost" size="tv" onClick={props.onDone}>
+                <CheckIcon aria-hidden />
+                {gt`Done · reviewed`}
+                <Kbd variant="tv">D</Kbd>
+              </Button>
+            )}
             <Button variant="ghost" size="tv" onClick={props.onSkip}>
               <RedoIcon aria-hidden />
               {gt({ context: "move agent to the end of the queue" })`Skip`}
@@ -316,7 +327,7 @@ function QueueNav(props: QueueViewProps & { agent: AgentBrief | null }) {
               {gt({ context: "hide agent for this session" })`Snooze`}
               <Kbd variant="tv">Z</Kbd>
             </Button>
-          </>
+          </div>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 text-base text-(--lw-subtle)">

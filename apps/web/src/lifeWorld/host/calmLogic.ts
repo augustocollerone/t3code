@@ -1,4 +1,5 @@
-import type { AgentBrief, BriefCounts, OnePager } from "../brief/types";
+import type { AgentBrief, BriefCounts, OnePager, WorldBrief } from "../brief/types";
+import { rankBrief } from "../feed/rankBrief";
 
 export type QueueSection = "needs" | "working" | "idle";
 
@@ -149,6 +150,7 @@ export type ShortcutKey =
   | "prev"
   | "skip"
   | "snooze"
+  | "done"
   | "chat"
   | "pdf"
   | "queue"
@@ -184,6 +186,9 @@ export function pageShortcut(event: KeyLike): ShortcutKey | null {
     case "z":
     case "Z":
       return "snooze";
+    case "d":
+    case "D":
+      return "done";
     case "c":
     case "C":
       return "chat";
@@ -204,4 +209,78 @@ export function pageShortcut(event: KeyLike): ShortcutKey | null {
     default:
       return null;
   }
+}
+
+/** A "ready for review" need seen this session, kept until the user decides. */
+export interface HeldReview {
+  readonly since: string;
+  /** The brief's state line while the need was live, e.g. "Finished and waiting for your review". */
+  readonly state: string | null;
+}
+
+export type HeldReviews = Readonly<Record<string, HeldReview>>;
+
+/**
+ * Records every review need in an incoming brief and drops holds the agent itself released by
+ * working again or by waiting for something else. T3 marks a thread seen once its chat shows,
+ * so the review need may exist for a single brief; holds must come from the brief as received.
+ */
+export function trackHeldReviews(held: HeldReviews, brief: WorldBrief): HeldReviews {
+  let next: Record<string, HeldReview> | null = null;
+  const edit = () => (next ??= { ...held });
+  for (const agent of brief.queue) {
+    const hold = held[agent.key];
+    if (agent.need === "review") {
+      if (!hold) edit()[agent.key] = { since: agent.since, state: agent.summary.at(-1) ?? null };
+    } else if (hold && (agent.need !== null || agent.status === "working")) {
+      delete edit()[agent.key];
+    }
+  }
+  return next ?? held;
+}
+
+export function releaseHold(held: HeldReviews, key: string): HeldReviews {
+  if (!held[key]) return held;
+  const { [key]: _released, ...rest } = held;
+  return rest;
+}
+
+/** Shows held agents as still waiting for review, everywhere the brief is read. */
+export function applyHeldReviews(brief: WorldBrief, held: HeldReviews): WorldBrief {
+  let changed = false;
+  const queue = brief.queue.map((agent) => {
+    const hold = held[agent.key];
+    if (!hold || agent.need !== null || agent.status === "working") return agent;
+    changed = true;
+    const summary =
+      hold.state && agent.summary.length > 1
+        ? [...agent.summary.slice(0, -1), hold.state]
+        : agent.summary;
+    return {
+      ...agent,
+      need: "review" as const,
+      status: "needs_review" as const,
+      since: hold.since,
+      summary,
+    };
+  });
+  if (!changed) return brief;
+  const initiatives = new Map(brief.initiatives.map((item) => [item.id, item]));
+  const ranked = rankBrief(
+    queue.map((agent) => ({
+      agent,
+      initiative: initiatives.get(agent.initiativeId) ?? {
+        name: agent.initiativeId,
+        source: "project",
+      },
+      updatedAt: agent.since,
+    })),
+  );
+  return {
+    ...ranked,
+    initiatives: ranked.initiatives.map((item) => {
+      const original = initiatives.get(item.id);
+      return original ? { ...item, name: original.name, updatedAt: original.updatedAt } : item;
+    }),
+  };
 }

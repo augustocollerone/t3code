@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { AgentBrief, WorldBrief } from "../brief/types";
 import {
   afterRemoval,
+  applyHeldReviews,
+  releaseHold,
+  trackHeldReviews,
   countParts,
   defaultTab,
   mergeOnePagers,
@@ -115,6 +119,7 @@ describe("pageShortcut", () => {
     expect(press("j")).toBe("next");
     expect(press("ArrowLeft")).toBe("prev");
     expect(press("Z")).toBe("snooze");
+    expect(press("d")).toBe("done");
     expect(press("2")).toBe("initiatives");
     expect(press("Enter")).toBe("open");
   });
@@ -128,5 +133,71 @@ describe("pageShortcut", () => {
     expect(press("j", null, { defaultPrevented: true })).toBeNull();
     expect(press("ArrowRight", element(["role='tablist'"]))).toBeNull();
     expect(press("Enter", element(["button"]))).toBeNull();
+  });
+});
+
+describe("held reviews", () => {
+  const agent = (key: string, over: Partial<AgentBrief>): AgentBrief => ({
+    key,
+    ref: { environmentId: "e", threadId: key },
+    title: key,
+    status: "idle",
+    need: null,
+    summary: [key, "Idle since 9:00"],
+    model: { slug: null, label: "M", company: "unknown", harness: null },
+    subAgentCount: 0,
+    initiativeId: "i",
+    branch: null,
+    since: "2026-12-20T09:00:00Z",
+    onePagers: [],
+    ...over,
+  });
+  const brief = (queue: AgentBrief[]): WorldBrief => ({
+    queue,
+    initiatives: [
+      {
+        id: "i",
+        name: "Billing",
+        source: "project",
+        agentKeys: queue.map(({ key }) => key),
+        counts: { waiting: 0, working: 0, idle: 0 },
+        hasOnePager: false,
+        updatedAt: "2026-12-20T09:00:00Z",
+      },
+    ],
+    counts: { waiting: 0, working: 0, idle: 0 },
+  });
+  const review = agent("r", {
+    need: "review",
+    status: "needs_review",
+    since: "2026-12-20T08:00:00Z",
+    summary: ["r", "Finished and waiting for your review"],
+  });
+  const seen = agent("r", { since: "2026-12-20T09:05:00Z" });
+  const working = agent("w", { status: "working" });
+
+  it("keeps a review need after T3 marks the thread seen", () => {
+    const held = trackHeldReviews({}, brief([review, working]));
+    const shown = applyHeldReviews(
+      brief([working, seen]),
+      trackHeldReviews(held, brief([working, seen])),
+    );
+    expect(shown.queue.map(({ key, need }) => [key, need])).toEqual([
+      ["r", "review"],
+      ["w", null],
+    ]);
+    expect(shown.queue[0]?.summary.at(-1)).toBe("Finished and waiting for your review");
+    expect(shown.counts).toEqual({ waiting: 1, working: 1, idle: 0 });
+    expect(shown.initiatives[0]?.counts.waiting).toBe(1);
+  });
+
+  it("releases on Done, on work or on a different need, and leaves other briefs alone", () => {
+    const held = trackHeldReviews({}, brief([review]));
+    expect(applyHeldReviews(brief([seen]), releaseHold(held, "r")).queue[0]?.need).toBeNull();
+    expect(trackHeldReviews(held, brief([agent("r", { status: "working" })]))).toEqual({});
+    expect(trackHeldReviews(held, brief([agent("r", { need: "question" })]))).toEqual({});
+    expect(trackHeldReviews(held, brief([seen]))).toBe(held);
+    const plain = brief([working]);
+    expect(applyHeldReviews(plain, held)).toBe(plain);
   });
 });

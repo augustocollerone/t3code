@@ -1,6 +1,7 @@
 /* Life World chrome stays dark in both T3 themes. Native T3 surfaces (chat, PDF) sit outside
    [data-lw-calm] and keep the app theme. The app's own variables are remapped here so the
-   components/ui controls inside the chrome draw dark too. */
+   components/ui controls inside the chrome draw dark too. Tailwind's colour utilities read the
+   --contrast-* variables, which :root computes from its own theme, so those are set here too. */
 [data-lw-root] {
   --lw-bg: #07090c;
   --lw-panel: #0c1016;
@@ -29,13 +30,29 @@
   --secondary-foreground: var(--lw-text);
   --muted: var(--lw-raised);
   --muted-foreground: var(--lw-muted);
-  --contrast-muted-foreground: var(--lw-muted);
   --accent: #1a2230;
   --accent-foreground: var(--lw-text);
   --border: var(--lw-border);
   --input: var(--lw-border-strong);
   --ring: var(--lw-accent);
   --warning-foreground: var(--lw-amber);
+  --info-foreground: var(--lw-accent);
+  --placeholder: var(--lw-subtle);
+  --secondary-label: var(--lw-muted);
+  --appearance-contrast-target: white;
+  --contrast-foreground: var(--lw-text);
+  --contrast-muted-foreground: var(--lw-muted);
+  --contrast-placeholder: var(--lw-subtle);
+  --contrast-secondary-label: var(--lw-muted);
+  --contrast-icon-muted: var(--lw-muted);
+  --contrast-card-foreground: var(--lw-text);
+  --contrast-popover-foreground: var(--lw-text);
+  --contrast-accent-foreground: var(--lw-text);
+  --contrast-secondary-foreground: var(--lw-text);
+  --contrast-accent: #1a2230;
+  --contrast-input: var(--lw-border-strong);
+  --contrast-border: var(--lw-border);
+  --contrast-ring: var(--lw-accent);
   --control-radius: 2px;
   --radius: 2px;
 
