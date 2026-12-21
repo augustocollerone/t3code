@@ -66,6 +66,7 @@ import {
   ArrowLeftIcon,
   BotIcon,
   BugIcon,
+  Building2Icon,
   ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
@@ -2075,6 +2076,17 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:world",
+    searchTerms: ["world", "3d", "city", "agents", "buildings", "office"],
+    title: gt`Open Life World`,
+    icon: <Building2Icon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/world" });
+    },
+  });
 
   actionItems.push({
     kind: "action",

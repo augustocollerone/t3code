@@ -1,0 +1,16 @@
+[data-lw="briefing-room"] {
+  --room-bg: var(--lw-bg, #0a0d12);
+  background: var(--room-bg);
+}
+
+[data-lw="briefing-room"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 47%, transparent 29%, #0a0d1233 53%, var(--room-bg) 78%),
+    linear-gradient(transparent 72%, var(--room-bg)),
+    linear-gradient(to right, var(--room-bg), transparent 17% 83%, var(--room-bg)),
+    linear-gradient(to bottom, var(--room-bg), transparent 18%);
+}

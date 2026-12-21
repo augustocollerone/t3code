@@ -6771,6 +6771,7 @@
   "5e80a98bcdfca4b7": "Ouvrir un dossier WSL",
   "62b66356b58cb841": "Ouvrir les pull requests",
   "6e63446be265174c": "Ouvrir les tickets",
+  "da0511955387fd59": "Ouvrir Life World",
   "c239ef746faef305": "Utiliser T3 Code dans une autre app (MCP)",
   "c4a57796810f295b": "Ouvrir les workflows",
   "cb786d50180baabf": "Ouvrir l’utilisation",
@@ -8452,7 +8453,11 @@
           [
             "term",
             "select",
-            { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "demande de modification",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8461,7 +8466,11 @@
           [
             "term",
             "select",
-            { "cr": "demandes de modification", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "demandes de modification",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -13702,7 +13711,17 @@
   "ec4bf0bce12d6b9c": "Association...",
   "3e42814d5a07cf27": "Associer",
   "2fa87a620c5db1e0": "Associer une pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " veut fusionner dans ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " veut fusionner dans ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Impossible d’enregistrer l’accès des mainteneurs",
   "0132728080519974": [
     "Impossible de copier le lien de la ",
@@ -15362,7 +15381,14 @@
   "90084d8fffa782d8": "Associée par vous",
   "d7ed527e069220cf": "Créée depuis ce fil",
   "8f6d43742110dd63": "Associée par l’agent",
-  "a3d03da7c8b9912e": ["associée", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "associée",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Trouvée dans la pile",
   "edd5611a96a67013": "Écartée",
   "3d6039f3e56f6448": "En attente de l’état de l’hôte",
@@ -15395,10 +15421,24 @@
   "5f029a6440de2840": "Éléments associés indisponibles",
   "f4c3f09d10b451b3": "L’environnement du fil n’est pas disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " associée"], "other": [["count"], " associées"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " associée"],
+        "other": [["count"], " associées"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " ouverte"], "other": [["count"], " ouvertes"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ouverte"],
+        "other": [["count"], " ouvertes"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Surveillance : l’agent se réveille quand les checks se terminent, que quelqu’un commente ou que la branche entre en conflit",
   "15a560968264b0ed": "Ouvrir",
@@ -16094,7 +16134,16 @@
   "e05df18a60c4310e": "Politique partagée",
   "1a242d5421628927": "Détermine si le travail en arrière-plan peut s’exécuter après le déclenchement d’un intervalle abonné.",
   "77fdf9a4e5c0285d": "Actualiser l’état des branches distantes en arrière-plan.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "seconde", "other": "secondes" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "seconde",
+        "other": "secondes"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
   "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
   "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",
@@ -21593,6 +21642,7 @@
   "2fbd421139ce3c29": "Revenir en arrière",
   "c4828c33d09ed09c": "Avancer",
   "18600b36873c0a35": "Accueil T3 Code",
+  "fda8c821f7de723b": "Life World",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23000,6 +23050,78 @@
   "eeb1387135b7fac1": "Délai dépassé en attendant la session authentifiée après l’amorçage.",
   "aee0d3fc14ca731a": "Saisissez un jeton d’appairage pour continuer.",
   "819c3ca502415a0b": "L’environnement local est désactivé.",
+  "593497cbf32afe54": "The native chat appears here.",
+  "126f2dad984fbe7c": "A sub-agent needs your approval",
+  "0023e2429fec1892": "Needs your approval to run a command",
+  "df86d0973b334280": "Needs your approval",
+  "a59ad7c32ac74b45": "Waiting for you to finish a task",
+  "f3e1178af0793912": "Asked you a question",
+  "c0076d49d2bbe3d3": ["Blocked: usage limit resets at ", ["time"]],
+  "c6bf12dc775b2ac3": "Blocked: usage limit reached",
+  "f00cb3d2b4277928": "Blocked: the last run failed",
+  "03ce187c76f79f3c": "Proposed a plan for your review",
+  "a3038c6ee6f2ea4e": "Finished and waiting for your review",
+  "0d58554c588172b4": "Preparing to start",
+  "78c802099cc9a61e": "Waiting for background work",
+  "134906c675b5f6af": [
+    "Working · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": "1 sub-agent",
+        "other": [["count"], " sub-agents"]
+      }
+    ]
+  ],
+  "252688b746fde3da": "A guest left a message",
+  "1247b9070efa702a": ["Idle since ", ["time"]],
+  "bdc0096a3142a496": ["Last request: ", ["gist"]],
+  "97f1b372c651e479": ["Pull request #", ["number"]],
+  "22aa84ee294ce47b": "Untitled project",
+  "c052f992948e9e6a": "Finished, check its last message",
+  "b2db918d184514ad": "Agent surface",
+  "738d21bb393edf94": "Chat",
+  "a6b36f5c6de57eb4": "One-pager PDF",
+  "6df1ea6bc820ea5f": "Earlier",
+  "82a03907f87f329b": "Other versions",
+  "0e1af3628a162996": "The path is relative and this thread has no workspace folder to resolve it against.",
+  "441a95613400d1a3": "This kind of link cannot be opened here.",
+  "f9fa05e71a2276f5": "The file is not there anymore.",
+  "64419c6b039ed4f0": "The PDF could not be loaded.",
+  "3221101c38c16210": "Path copied",
+  "88d1b8dd4ecfd5ad": "Open in thread",
+  "8d3ea5354aa06b55": "Thread group",
+  "d0c4fc73831e7f7d": "Project",
+  "d50a06f592984224": "Initiatives",
+  "534408c36200d89e": "No initiative has an active agent.",
+  "1031ae87a02258a7": "More initiatives",
+  "4d76c55c33a91e34": [["count"], " more"],
+  "5a1941106eaa1dbf": "move",
+  "2394d8efa7a5040e": "open",
+  "352724b92091d534": "switch view",
+  "6ea2085f126c9e85": "All initiatives",
+  "f6338fffd95cef8b": "Agent pages",
+  "e530e00d25b0b040": "Prev",
+  "4758d3e7a5b76ec3": [["from"], "–", ["to"], " of ", ["total"]],
+  "7680b3a2dde0aa91": "Next",
+  "bd5b2c2f363b9a0e": "opens the agent in the queue",
+  "f9398b861c5ae582": "Resize the chat pane",
+  "f1baa5eef9efd17b": "This agent finished and left the queue",
+  "676d8cd2696cf164": "Its thread was settled or archived. Move on when you are ready.",
+  "f21797fabb6d1701": "Ouvrir le fil complet",
+  "62580a33fad60aa7": [["count"], " snoozed"],
+  "ffb69d136eba33cf": "Show",
+  "adf38442e7fcc26f": "chat or PDF",
+  "5450e398ac962815": "leave chat",
+  "2a1adc374948a52f": "Nothing needs you",
+  "4ecdcbc0659081da": "The agents you snoozed stay out of sight until you bring them back.",
+  "39c2312049ff2a2c": "No agent is in the queue right now.",
+  "449897a5f317451c": "See initiatives",
+  "1f647a817476846c": ["Agent ", ["position"], " of ", ["total"], ": ", ["title"]],
+  "559b9c2584333c37": "View",
+  "4f324e0e2d75d400": "CEO Queue",
+  "b66f60e6b0f9c4d6": "Agent de démonstration",
   "79183ccad52902e4": "Saisie du terminal",
   "44d5235a44eca3e1": "Historique du terminal",
   "b10c32722fb81062": ["Diapositive ", ["number"]],
@@ -23833,8 +23955,21 @@
   "a0a40e4f3b7652dd": ["Entrées du ", ["label"]],
   "6bfbb7478e35f0f6": "dictionnaire",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Impossible d'insérer les instructions de la compétence. Choisissez un fichier de compétence local complet et lisible.",
   "c626556267b04869": "La dictée n’a pas été envoyée. Sécurisez ou retirez les clés du brouillon d’origine, puis renvoyez-le.",
@@ -23858,11 +23993,21 @@
     " dans les réglages de Gestion de versions."
   ],
   "a21254b9f28477f8": ["Compte ", ["label"], " pour ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Par défaut (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Par défaut (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Par défaut",
   "9074ac3bf0bf490a": [
     "Cet identifiant n’est plus connecté, ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " utilise donc le compte par défaut."
   ],
   "4e1b110c75783939": "Supprimer le remplacement",
@@ -23879,5 +24024,55 @@
   "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
   "d474542c17ada902": "Ajouter un remplacement",
   "8077d6efcae6cf94": "Chargement des tickets",
-  "cd87cdd348f8dc82": "Impossible de charger les tickets"
+  "cd87cdd348f8dc82": "Impossible de charger les tickets",
+  "5fb3990df3b445f5": ["via ", ["harness"]],
+  "bf67a50bcdcc0803": "Prev",
+  "70bddb84d5239de8": "Next",
+  "8b853353275a90e7": "Done · reviewed",
+  "96667612696cecc5": "Skip",
+  "1e56a9312e653635": "Snooze",
+  "cc3845cdd87b877f": "Les agents de démonstration n’ont pas de chat. Ouvrez Life World hors du mode démo pour discuter avec un agent actif.",
+  "9ee59ea32d0005e8": "Working",
+  "b082a9c64b2aba5d": "Waiting",
+  "ebce3403e13cca67": "Blocked",
+  "96fa960c615e78eb": "Finished, ready for review",
+  "e2db0db33d7fcd4f": "Blocked, needs your help",
+  "6ec07028b28d4c3f": "Needs you",
+  "82af353aa3bc528d": "Working",
+  "8ad64a5f85d4c3f3": "Idle",
+  "746f47c3588e9f3a": "Unknown provider",
+  "abb8c67201b2dbff": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " sub-agent"],
+        "other": [["count"], " sub-agents"]
+      }
+    ]
+  ],
+  "6fa66c66932840ae": ["Waiting ", ["time"]],
+  "2f2ea701220e5166": ["Updated ", ["time"]],
+  "424f34b6d79b2d7e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " idle"],
+        "other": [["count"], " idle"]
+      }
+    ]
+  ],
+  "55bf5b6e91475f5f": "No agents",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " needs you"],
+        "other": [["count"], " need you"]
+      }
+    ]
+  ],
+  "fc43dcb7a2da82bc": "One-pager"
 }
